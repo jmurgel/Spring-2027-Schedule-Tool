@@ -12,12 +12,12 @@
   const SEED = 270111;
   const TYPES = { assignment: 'Assignment', exam: 'Exam', quiz: 'Quiz', project: 'Project', reading: 'Reading', study: 'Study', meeting: 'Meeting', errand: 'To-do', other: 'Other' };
   const LIFE = [
-    { id: 'life-personal', name: 'Personal', color: '#a04f78', full: 'Life' },
-    { id: 'life-health', name: 'Health & fitness', color: '#4f8f5f', full: 'Life' },
-    { id: 'life-work', name: 'Work & money', color: '#2f6f9f', full: 'Life' },
-    { id: 'life-people', name: 'Friends & family', color: '#d9773f', full: 'Life' },
-    { id: 'life-errands', name: 'Errands & home', color: '#b8892d', full: 'Life' },
-    { id: 'life-admin', name: 'Registration & deadlines', color: '#7a5ea8', full: 'Key dates' },
+    { id: 'life-personal', name: 'Personal', color: '#d97fa0', full: 'Life' },
+    { id: 'life-health', name: 'Health & fitness', color: '#7fa58c', full: 'Life' },
+    { id: 'life-work', name: 'Work & money', color: '#6f8fc0', full: 'Life' },
+    { id: 'life-people', name: 'Friends & family', color: '#e8a07a', full: 'Life' },
+    { id: 'life-errands', name: 'Errands & home', color: '#c9a25a', full: 'Life' },
+    { id: 'life-admin', name: 'Registration & deadlines', color: '#9a7ac0', full: 'Key dates' },
   ];
   const FACES = [
     { v: 1, e: '😣', label: 'Rough' }, { v: 2, e: '😕', label: 'Meh' }, { v: 3, e: '😐', label: 'Okay' },
@@ -26,7 +26,7 @@
   const BOLTS = ['Barely', 'A little', 'Some', 'Very', 'Super'];
   // Weekly commitments (classes, work, clubs…) live in saved.commitments. days: 0 = Sunday … 6 = Saturday.
   const KINDS = { class: 'Class', work: 'Work', club: 'Club or meeting', other: 'Other' };
-  const PALETTE = ['#1f6f78', '#c8623f', '#d9a13b', '#5b7fb5', '#4f8f5f', '#a04f78', '#7a5ea8', '#2f8f9f'];
+  const PALETTE = ['#b4546f', '#e0896a', '#d9a65a', '#8f86c9', '#7fa58c', '#c9668f', '#9a7ac0', '#6fa8a6'];
   const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -68,9 +68,15 @@
     (DATA.schedule || []).forEach((x) => {
       if (saved.commitments.some((c) => c.id === x.id) || saved.removed[x.id]) return;
       const course = DATA.courses.find((c) => c.id === x.c);
-      saved.commitments.push(Object.assign({ color: course ? course.color : '#1f6f78', where: '', created: 1 }, x));
+      saved.commitments.push(Object.assign({ color: course ? course.color : '#b4546f', where: '', created: 1 }, x));
     });
     saved.seeded = true; saveLocal();
+  }
+  // The colours went softer in December 2026: move saved classes over to the new ones.
+  if (!saved.recolored) {
+    const NEW = { '#1f6f78': '#b4546f', '#c8623f': '#e0896a', '#d9a13b': '#d9a65a', '#5b7fb5': '#8f86c9', '#4f8f5f': '#7fa58c', '#a04f78': '#c9668f', '#7a5ea8': '#9a7ac0', '#2f8f9f': '#6fa8a6' };
+    saved.commitments.concat(saved.classes).forEach((x) => { if (NEW[x.color]) { x.color = NEW[x.color]; x.updated = Date.now(); } });
+    saved.recolored = true; saveLocal();
   }
   if ((saved.dataVersion || 1) !== (DATA.version || 1)) { saved.dataVersion = DATA.version || 1; persist(); }
 
@@ -180,8 +186,8 @@
     for (let w = 1; w <= WEEKS; w++) if (weekDone(w)) full++;
     $('bigSub').textContent = `${DATA.semester.name} · ${full} of ${WEEKS} stops reached`;
     const stat = (v, of, label, color) => `<div class="stat" style="--c:${color}"><b>${v}${of != null ? `<small> / ${of}</small>` : ''}</b><span>${label}</span></div>`;
-    $('stats').innerHTML = stat(done, total, 'tasks finished', '#1f6f78') + stat(full, WEEKS, 'stops reached', '#c8623f') +
-      stat(asDone, as.length, 'exams & quizzes done', '#5b7fb5') + stat(total ? Math.round(100 * done / total) + '%' : '0%', null, 'of the trip uncovered', '#d9a13b');
+    $('stats').innerHTML = stat(done, total, 'tasks finished', '#b4546f') + stat(full, WEEKS, 'stops reached', '#e0896a') +
+      stat(asDone, as.length, 'exams & quizzes done', '#8f86c9') + stat(total ? Math.round(100 * done / total) + '%' : '0%', null, 'of the trip uncovered', '#d9a65a');
 
     renderToday();
 
@@ -251,7 +257,7 @@
 
     const byA = areas().map((c) => ({ c, ts: tasksIn(w).filter((t) => t.c === c.id) })).filter((x) => x.ts.length);
     const none = tasksIn(w).filter((t) => !t.c);
-    if (none.length) byA.push({ c: { name: 'Other', color: '#c8623f', full: '' }, ts: none });
+    if (none.length) byA.push({ c: { name: 'Other', color: '#e0896a', full: '' }, ts: none });
     $('weekCourses').innerHTML = byA.map(({ c, ts: cts }) => {
       const cd = cts.filter((t) => t.done).length;
       return `<li style="--c:${c.color}"><div class="cs-head"><span class="dot"></span><b>${esc(c.name)}</b><small class="muted">${esc(c.full || '')}</small><span class="count">${cd}/${cts.length}</span></div><div class="bar thin"><span style="width:${100 * cd / cts.length}%"></span></div></li>`;
@@ -279,7 +285,7 @@
     return `${h % 12 || 12}:${String(mm).padStart(2, '0')}${h < 12 ? 'am' : 'pm'}`;
   }
   const fmtTime = (hhmm) => fmtMins(mins(hhmm));
-  const slotColor = (x) => x.color || '#1f6f78';
+  const slotColor = (x) => x.color || '#b4546f';
   const commitmentsOn = (day) => saved.commitments.filter((x) => (x.days || []).includes(day)).sort((a, b) => mins(a.start) - mins(b.start));
   function nowMins() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
   const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -355,8 +361,8 @@
   const P = window.Planner;
   const BLOCK_ICON = { wake: '☀', meal: '🍽', class: '🎓', event: '📌', study: '📚', break: '☕', longbreak: '🌿', free: '🎈', winddown: '🌙', sleep: '😴' };
   const BLOCK_LABEL = { wake: 'Morning', meal: 'Meal', class: 'Class', event: 'Commitment', study: 'Study session', break: 'Break', longbreak: 'Long break', free: 'Free time', winddown: 'Wind down', sleep: 'Sleep' };
-  const BLOCK_COLOR = { wake: '#d9a13b', meal: '#c8623f', study: '#1f6f78', break: '#4f8f5f', longbreak: '#4f8f5f', free: '#7a5ea8', winddown: '#5b6aa5', sleep: '#3b4a7a', class: '#1f6f78', event: '#5b7fb5' };
-  const blockColor = (b) => (b.kind === 'class' || b.kind === 'event' ? b.color : null) || BLOCK_COLOR[b.kind] || '#1f6f78';
+  const BLOCK_COLOR = { wake: '#d9a65a', meal: '#e0896a', study: '#b4546f', break: '#7fa58c', longbreak: '#7fa58c', free: '#9a7ac0', winddown: '#8a7ab8', sleep: '#5a4a7a', class: '#b4546f', event: '#8f86c9' };
+  const blockColor = (b) => (b.kind === 'class' || b.kind === 'event' ? b.color : null) || BLOCK_COLOR[b.kind] || '#b4546f';
   const isBreak = (b) => b.kind === 'break' || b.kind === 'longbreak';
   const dayRec = (key) => { const r = saved.planner.days[key] || {}; return { done: r.done || {}, skip: r.skip || {}, updated: r.updated || 0 }; };
   function setDayRec(key, patch) { saved.planner.days[key] = Object.assign(dayRec(key), patch, { updated: Date.now() }); persist(); }
@@ -395,8 +401,8 @@
     const meals = plan.blocks.filter((b) => b.kind === 'meal'), ate = meals.filter((b) => rec.done[b.id]).length;
     const hrs = (m) => (m / 60).toFixed(1).replace('.0', '') + 'h';
     const stat = (v, label, c) => `<div class="stat" style="--c:${c}"><b>${v}</b><span>${label}</span></div>`;
-    $('planStats').innerHTML = stat(`${taken}<small> / ${breaks.length}</small>`, 'breaks taken', '#4f8f5f') + stat(`${hrs(studied)}<small> / ${hrs(st.study)}</small>`, 'studied', '#1f6f78') +
-      stat(`${ate}<small> / ${meals.length}</small>`, 'meals', '#c8623f') + stat(hrs(st.sleep), 'of sleep planned', '#3b4a7a');
+    $('planStats').innerHTML = stat(`${taken}<small> / ${breaks.length}</small>`, 'breaks taken', '#7fa58c') + stat(`${hrs(studied)}<small> / ${hrs(st.study)}</small>`, 'studied', '#b4546f') +
+      stat(`${ate}<small> / ${meals.length}</small>`, 'meals', '#e0896a') + stat(hrs(st.sleep), 'of sleep planned', '#5a4a7a');
     const OFF_NOTE = { holiday: 'No classes today. Study is kept to your weekend goal.', vacation: 'Spring vacation: no classes and no planned study. Rest, travel, see people.', reading: 'No regular classes. Study days, with breaks built in.', finals: 'Regular classes don\u2019t meet this week. Check your exam times and add them in My schedule or as tasks.' };
     $('planOff').hidden = !plan.dayOff;
     $('planOff').innerHTML = plan.dayOff ? `<b>${esc(plan.dayOff.name)}</b> · ${OFF_NOTE[plan.dayOff.kind] || ''}` : '';
@@ -529,7 +535,7 @@
       `<text x="32" y="37" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">${p}%</text></svg>`;
   }
   function goalCard(g) {
-    const p = goalPct(g), c = g.kind === 'academic' ? '#1f6f78' : '#c8623f';
+    const p = goalPct(g), c = g.kind === 'academic' ? '#b4546f' : '#e0896a';
     let when = '';
     if (g.date) {
       const diff = daysBetween(today(), parseD(g.date));
@@ -607,7 +613,7 @@
   }
 
   // ---------- markup helpers ----------
-  const color = (t) => (area(t.c) || { color: '#1f6f78' }).color;
+  const color = (t) => (area(t.c) || { color: '#b4546f' }).color;
   const areaName = (t) => (area(t.c) || { name: 'Other' }).name;
   function pills(t) {
     return (t.type === 'exam' ? '<span class="pill exam">Exam</span>' : t.type === 'quiz' ? '<span class="pill quiz">Quiz</span>' : '') + (t.high && t.type !== 'exam' ? '<span class="pill high">Big</span>' : '');
@@ -674,7 +680,7 @@
       s.className = 'confetti';
       s.textContent = ['✈', '★', '●', '✦'][k % 4];
       s.style.left = Math.random() * 100 + 'vw';
-      s.style.color = ['#1f6f78', '#c8623f', '#d9a13b', '#5b7fb5', '#e9c46a', '#2f8f9f'][k % 6];
+      s.style.color = ['#b4546f', '#e0896a', '#d9a65a', '#8f86c9', '#f2b8c6', '#6fa8a6'][k % 6];
       s.style.fontSize = 14 + Math.random() * 18 + 'px';
       s.style.animationDelay = Math.random() * 0.7 + 's';
       s.style.animationDuration = 2 + Math.random() * 1.6 + 's';

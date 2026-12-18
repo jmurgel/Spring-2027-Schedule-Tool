@@ -1,4 +1,4 @@
-/* Around the World: postcard painter.
+/* Around the World: postcard painter (soft pastel palette).
  * Every week of the semester owns one 400x260 postcard from a different place.
  * The postcards share one sky that moves from sunrise (week 1) through a bright
  * day and a golden sunset to a starry night with fireworks (last week). Their
@@ -39,8 +39,8 @@
     return frames[frames.length - 1][1];
   }
   // Sunrise, bright day, golden hour, sunset, dusk, night.
-  const SKY_TOP = [[0, '#f4a983'], [0.12, '#86c0ee'], [0.45, '#3d97de'], [0.62, '#79b2e3'], [0.72, '#efa258'], [0.8, '#d4637a'], [0.88, '#4a3a78'], [1, '#0d1836']];
-  const SKY_BOT = [[0, '#fde1c0'], [0.12, '#e4f2fb'], [0.45, '#d6edfb'], [0.62, '#e8f1f7'], [0.72, '#fddda4'], [0.8, '#f5b087'], [0.88, '#c17a99'], [1, '#283061']];
+  const SKY_TOP = [[0, '#f5a3a8'], [0.12, '#a6c6ee'], [0.45, '#7cb2e8'], [0.62, '#a7bce8'], [0.72, '#f2a487'], [0.8, '#e07a9e'], [0.88, '#6c4a8e'], [1, '#231f4d']];
+  const SKY_BOT = [[0, '#ffe1d8'], [0.12, '#f6e6f2'], [0.45, '#e9f1fb'], [0.62, '#f7e7f0'], [0.72, '#ffd9c4'], [0.8, '#f9b6b8'], [0.88, '#d495b9'], [1, '#3f3468']];
   const NIGHT = [[0, 0.05], [0.12, 0], [0.7, 0], [0.8, 0.12], [0.88, 0.3], [1, 0.45]];
   const tOf = (i, weeks) => (weeks > 1 ? i / (weeks - 1) : 0.5);
 
@@ -78,6 +78,20 @@
   function roundTree(x, y, s, c) {
     return rect(x - 2.5 * s, y - 18 * s, 5 * s, 19 * s, '#7a5233') +
       circ(x - 8 * s, y - 24 * s, 10 * s, c) + circ(x + 8 * s, y - 25 * s, 10 * s, c) + circ(x, y - 34 * s, 12 * s, mix(c, '#ffffff', 0.14));
+  }
+  function blossomTree(x, y, s, c) {
+    c = c || '#f6a8c4';
+    return rect(x - 2.5 * s, y - 18 * s, 5 * s, 19 * s, '#8a5a4a') +
+      circ(x - 8 * s, y - 24 * s, 10 * s, c) + circ(x + 8 * s, y - 25 * s, 10 * s, mix(c, '#ffffff', 0.1)) + circ(x, y - 34 * s, 12 * s, mix(c, '#ffffff', 0.25)) +
+      circ(x - 5 * s, y - 36 * s, 2 * s, '#ffffff', 'opacity=".8"') + circ(x + 7 * s, y - 28 * s, 1.8 * s, '#ffffff', 'opacity=".8"') + circ(x - 10 * s, y - 22 * s, 1.6 * s, '#ffffff', 'opacity=".8"');
+  }
+  function flowerBox(x, y, w) {
+    let o = rect(x, y, w, 3, '#8a5a4a');
+    for (let k = 0; k < w; k += 3) o += circ(x + 1.5 + k, y - 0.5, 1.6, k % 2 ? '#f27aa0' : '#ffd1dc');
+    return o;
+  }
+  function sparkle(x, y, s, c, dur) {
+    return `<path d="M${f(x)} ${f(y - 5 * s)} Q${f(x + 0.8 * s)} ${f(y - 0.8 * s)} ${f(x + 5 * s)} ${f(y)} Q${f(x + 0.8 * s)} ${f(y + 0.8 * s)} ${f(x)} ${f(y + 5 * s)} Q${f(x - 0.8 * s)} ${f(y + 0.8 * s)} ${f(x - 5 * s)} ${f(y)} Q${f(x - 0.8 * s)} ${f(y - 0.8 * s)} ${f(x)} ${f(y - 5 * s)} Z" fill="${c}" opacity=".8"><animate attributeName="opacity" values=".85;.15;.85" dur="${f(dur)}s" repeatCount="indefinite"/></path>`;
   }
   function cypress(x, y, s) {
     return `<ellipse cx="${f(x)}" cy="${f(y - 22 * s)}" rx="${f(6 * s)}" ry="${f(24 * s)}" fill="#2f5e45"/>`;
@@ -157,7 +171,8 @@
           b += `<path d="M${f(px - w / 2 - 6)} ${f(y)} Q${f(px)} ${f(y - 9)} ${f(px + w / 2 + 6)} ${f(y)} L${f(px + w / 2 - 2)} ${f(y - 6)} L${f(px - w / 2 + 2)} ${f(y - 6)} Z" fill="#a8432f"/>`;
         }
         b += rect(px - 1, base - 112, 2, 22, '#7a3424');
-        b += roundTree(170, gy(170), 1.0, '#f6a8c4') + roundTree(250, gy(250), 0.8, '#f9bfd4') + roundTree(16, gy(16), 0.9, '#f6a8c4');
+        b += blossomTree(170, gy(170), 1.0) + blossomTree(250, gy(250), 0.8, '#f9bfd4') + blossomTree(16, gy(16), 0.9);
+        b += flowers(r, gy, 24, 0, 400, ['#ffb3cf', '#ffffff', '#ffd1e0']);
         for (let k = 0; k < 10; k++) {
           const x = r() * 400, y = 90 + r() * 90;
           b += `<ellipse cx="${f(x)}" cy="${f(y)}" rx="2" ry="1.3" fill="#ffc9dc"><animateTransform attributeName="transform" type="translate" values="0,0;14,30" dur="${f(5 + r() * 4)}s" repeatCount="indefinite"/></ellipse>`;
@@ -174,6 +189,7 @@
           const y = gy(x + w / 2) + 2;
           b += rect(x, y - h, w, h + 6, '#efe2c8') + poly([[x - 2, y - h], [x + w + 2, y - h], [x + w - 6, y - h - 14], [x + 6, y - h - 14]], '#6f7f92');
           b += windows(x + 6, y - h + 8, x + w - 4, y - 8, 12, 14, 6, 9, '#7d93a8').b;
+          for (let wy = y - h + 17; wy < y - 8; wy += 28) b += flowerBox(x + 5, wy, w - 10);
         }
         // café awning
         for (let k = 0; k < 6; k++) b += rect(8 + k * 9, gy(30) - 24, 9, 8, k % 2 ? '#ffffff' : '#c8412f');
@@ -184,7 +200,8 @@
         b += `<path d="${leg} ${arch}" fill="#7a6352" fill-rule="evenodd"/>`;
         b += rect(cx - 27, base - 74, 54, 6, '#5e4a3d') + rect(cx - 13, base - 142, 26, 5, '#5e4a3d') + rect(cx - 0.8, base - 192, 1.6, 15, '#5e4a3d');
         for (let y = base - 66; y > base - 136; y -= 10) b += `<line x1="${f(cx - 22 + (base - 70 - y) * 0.15)}" y1="${f(y)}" x2="${f(cx + 22 - (base - 70 - y) * 0.15)}" y2="${f(y - 8)}" stroke="#5e4a3d" stroke-width=".7"/>`;
-        b += roundTree(150, gy(150), 0.75, '#5f9c5c') + roundTree(252, gy(252), 0.75, '#5f9c5c');
+        b += blossomTree(150, gy(150), 0.8) + blossomTree(252, gy(252), 0.8, '#f9bcd2');
+        b += flowers(r, gy, 30, 0, 400, ['#ff8fb5', '#ffffff', '#ffd1e0', '#c9a7f0']);
         b += birds(r, 3, 240, 360, 40, 80);
         return { base: b, glow: '' };
       },
@@ -203,6 +220,7 @@
         b += boat(320, 190, 1.1) + boat(372, 186, 0.7, '#f4d8a8');
         b += ripples(r, 10, 230, 400, 186, 198);
         for (let k = 0; k < 4; k++) b += circ(250 + k * 34, gy(250 + k * 34) - 2, 6, '#e85b8c', 'opacity=".8"');
+        for (const [x, y, rr] of [[44, 106, 9], [36, 112, 7], [90, 132, 8], [134, 164, 8], [64, 172, 7], [176, 180, 6]]) for (let k = 0; k < 7; k++) b += circ(x + (r() - 0.5) * rr * 1.6, y + (r() - 0.5) * rr, 2.6 + r() * 1.6, ['#e8508c', '#f27aa8', '#d9437c'][k % 3]);
         return { base: b, glow: '' };
       },
     },
@@ -232,6 +250,7 @@
           b += rect(x, top, w, h + 2, c) + rect(x - 2, top - 4, w + 4, 5, mix(c, '#000000', 0.25));
           for (let wy = top + 12; wy < 186; wy += 20) for (let wx = x + 7; wx < x + w - 10; wx += 13) {
             b += `<path d="M${f(wx)} ${f(wy + 11)} L${f(wx)} ${f(wy + 4)} Q${f(wx + 3.5)} ${f(wy)} ${f(wx + 7)} ${f(wy + 4)} L${f(wx + 7)} ${f(wy + 11)} Z" fill="#5d4a3e"/>`;
+            if (r() < 0.3) b += flowerBox(wx - 1, wy + 11, 9);
             if (r() < 0.4) g += `<path d="M${f(wx)} ${f(wy + 11)} L${f(wx)} ${f(wy + 4)} Q${f(wx + 3.5)} ${f(wy)} ${f(wx + 7)} ${f(wy + 4)} L${f(wx + 7)} ${f(wy + 11)} Z" fill="#ffd979" opacity="${f(0.3 + 0.7 * n)}"/>`;
           }
           x += w + 1;
@@ -273,7 +292,7 @@
         b += `<g><rect x="250" y="${f(gy(270) - 4)}" width="34" height="9" rx="3" fill="#f6c21c"/><rect x="257" y="${f(gy(270) - 10)}" width="18" height="7" rx="2" fill="#f6c21c"/><rect x="259" y="${f(gy(270) - 9)}" width="6" height="4" fill="#bfe1f5"/><rect x="267" y="${f(gy(270) - 9)}" width="6" height="4" fill="#bfe1f5"/>` +
           `<circle cx="258" cy="${f(gy(270) + 5)}" r="3.4" fill="#222"/><circle cx="277" cy="${f(gy(270) + 5)}" r="3.4" fill="#222"/>` +
           `<animateTransform attributeName="transform" type="translate" values="-260,0;160,0" dur="11s" repeatCount="indefinite"/></g>`;
-        b += roundTree(30, gy(30) + 16, 0.8, '#4f8f4c') + roundTree(110, gy(110) + 18, 0.7, '#5a9a52') + roundTree(340, gy(340) + 18, 0.8, '#4f8f4c');
+        b += blossomTree(30, gy(30) + 16, 0.85) + roundTree(110, gy(110) + 18, 0.7, '#6aa86a') + blossomTree(200, gy(200) + 20, 0.7, '#f9bcd2') + blossomTree(340, gy(340) + 18, 0.85);
         return { base: b, glow: g };
       },
     },
@@ -295,20 +314,20 @@
         const cw = 290, cy = gy(290);
         b += `<rect x="${cw}" y="${f(cy - 16)}" width="24" height="12" rx="4" fill="#ffffff"/><circle cx="${cw + 6}" cy="${f(cy - 11)}" r="3" fill="#3b2f2a"/><circle cx="${cw + 16}" cy="${f(cy - 13)}" r="2.5" fill="#3b2f2a"/><rect x="${cw + 22}" y="${f(cy - 20)}" width="8" height="8" rx="2" fill="#ffffff"/>`;
         for (const lx of [2, 7, 16, 20]) b += rect(cw + lx, cy - 5, 2.2, 6, '#3b2f2a');
-        b += flowers(r, gy, 26, 0, 400, ['#ffffff', '#ffd166', '#c792ea']);
+        b += flowers(r, gy, 34, 0, 400, ['#ffffff', '#ff8fb5', '#c792ea', '#ffd1e0']);
         return { base: b, glow: g };
       },
     },
     {
-      name: 'Marrakech, Morocco', ground: '#dba26c', far: '#e4b98c', edge: '#c98c56',
+      name: 'Marrakech, Morocco', ground: '#e2b08f', far: '#ecc4b0', edge: '#d39a7c',
       draw({ r, gy }) {
-        let b = rect(0, 140, 400, 70, '#c9683f');
-        for (let x = 0; x < 400; x += 16) b += rect(x, 132, 10, 10, '#c9683f');
+        let b = rect(0, 140, 400, 70, '#d98a78');
+        for (let x = 0; x < 400; x += 16) b += rect(x, 132, 10, 10, '#d98a78');
         // minaret
-        b += rect(300, 50, 40, 100, '#c06a45') + rect(296, 46, 48, 8, '#a8573a') + rect(312, 28, 16, 20, '#c06a45') + circ(320, 22, 4, '#e9b949');
+        b += rect(300, 50, 40, 100, '#cf7f6c') + rect(296, 46, 48, 8, '#b56a5c') + rect(312, 28, 16, 20, '#cf7f6c') + circ(320, 22, 4, '#e9b949');
         for (let k = 0; k < 3; k++) b += `<path d="M${312} ${70 + k * 26} L312 ${62 + k * 26} Q320 ${54 + k * 26} 328 ${62 + k * 26} L328 ${70 + k * 26} Z" fill="#7a3a24"/>`;
         // horseshoe gate
-        b += rect(130, 104, 120, 106, '#d5794b') + rect(126, 98, 128, 10, '#b5603a');
+        b += rect(130, 104, 120, 106, '#e39a86') + rect(126, 98, 128, 10, '#c47d6c');
         b += `<path d="M160 210 L160 160 Q160 128 190 128 Q220 128 220 160 L220 210 Z" fill="#3a2a2a"/>`;
         b += `<path d="M156 210 L156 160 Q156 122 190 122 Q224 122 224 160 L224 210" stroke="#2e7d6e" stroke-width="5" fill="none"/>`;
         for (let k = 0; k < 6; k++) b += rect(138 + k * 18, 110, 8, 8, '#2e7d6e');
@@ -317,6 +336,7 @@
           b += `<line x1="${x}" y1="140" x2="${x}" y2="152" stroke="#5a3a2a"/>` + poly([[x - 6, 158], [x, 150], [x + 6, 158], [x, 172]], c);
         }
         b += palm(30, gy(30), 1.1, 0.2) + palm(380, gy(380), 0.9, -0.3);
+        for (let k = 0; k < 16; k++) b += circ(60 + r() * 60, 128 + r() * 16, 2.4 + r() * 1.5, ['#e8508c', '#f27aa8'][k % 2]);
         b += birds(r, 2, 120, 260, 40, 70);
         return { base: b, glow: '' };
       },
@@ -342,6 +362,7 @@
         };
         b += gate(205, 1) + gate(195, -1) + rect(185, 192, 30, 12, '#8a7a6a');
         b += palm(60, gy(60), 1.2, -0.3) + palm(330, gy(330), 1.1, 0.35) + palm(370, gy(370), 0.8, 0.1);
+        for (let k = 0; k < 14; k++) { const x = 10 + r() * 380, y = 212 + r() * 40; for (let a = 0; a < 5; a++) b += `<ellipse cx="${f(x + Math.cos(a * 1.257) * 2.6)}" cy="${f(y + Math.sin(a * 1.257) * 2.6)}" rx="2.4" ry="1.4" transform="rotate(${f(a * 72)} ${f(x + Math.cos(a * 1.257) * 2.6)} ${f(y + Math.sin(a * 1.257) * 2.6)})" fill="${k % 2 ? '#ffffff' : '#ffc2d4'}"/>`; b += circ(x, y, 1.2, '#ffd166'); }
         b += birds(r, 3, 60, 340, 40, 80);
         return { base: b, glow: '' };
       },
@@ -367,7 +388,8 @@
         // phone box
         b += rect(190, gy(196) - 38, 16, 40, '#d9302c') + rect(188, gy(196) - 41, 20, 4, '#b52623');
         for (let y = 0; y < 3; y++) b += rect(193, gy(196) - 32 + y * 9, 10, 6, '#cfe7f7');
-        b += roundTree(240, gy(240), 0.8, '#5b9a55') + roundTree(20, gy(20), 0.9, '#5b9a55');
+        b += blossomTree(240, gy(240), 0.85) + roundTree(20, gy(20), 0.9, '#6aa86a');
+        b += flowers(r, gy, 22, 0, 400, ['#ff8fb5', '#ffffff', '#c9a7f0', '#ffd166']);
         b += cloud(120, 46, 1.1, 0.85) + cloud(200, 30, 0.8, 0.8);
         b += birds(r, 2, 140, 230, 60, 90);
         return { base: b, glow: '' };
@@ -411,6 +433,7 @@
         // reflecting pool
         b += rect(cx - 16, base + 4, 32, 70, '#6fb1c9') + `<path d="M${cx - 6} ${base + 10} Q${cx} ${base + 30} ${cx + 6} ${base + 10}" fill="#f7f1ea" opacity=".45"/>`;
         for (const dx of [-30, -60, 30, 60]) for (let y = base + 26; y < H; y += 26) b += cypress(cx + dx, y, 0.6);
+        b += flowers(r, gy, 34, 0, 400, ['#ff8fb5', '#ffd1e0', '#f6b26b', '#ffffff']);
         b += birds(r, 3, 250, 380, 40, 80);
         return { base: b, glow: '' };
       },
@@ -506,7 +529,7 @@
           return `<path d="${d}" stroke="${c}" stroke-width="14" fill="none" stroke-linecap="round" opacity="${f(op * (0.4 + 0.6 * n))}"><animateTransform attributeName="transform" type="translate" values="0,0;-16,3;0,0" dur="${dur}s" repeatCount="indefinite"/><animate attributeName="opacity" values="${f(op)};${f(op * 0.45)};${f(op)}" dur="${dur * 0.8}s" repeatCount="indefinite"/></path>` +
             `<path d="${d}" stroke="${c}" stroke-width="34" fill="none" opacity="${f(op * 0.25 * (0.4 + 0.6 * n))}"/>`;
         };
-        g += ribbon(62, 16, '#5ef2a4', 9, 0.5, 0) + ribbon(86, 10, '#3fd6c2', 11, 0.35, 2) + ribbon(40, 9, '#b58cff', 13, 0.28, 4);
+        g += ribbon(62, 16, '#5ef2a4', 9, 0.45, 0) + ribbon(86, 10, '#ff9ec4', 11, 0.35, 2) + ribbon(40, 9, '#c4a0ff', 13, 0.32, 4);
         let b = poly([[0, 196], [60, 130], [100, 160], [150, 110], [210, 196]], '#3c4a6e') + poly([[180, 196], [270, 120], [320, 150], [370, 116], [400, 140], [400, 196]], '#34405f');
         b += poly([[138, 122], [150, 110], [163, 126], [152, 122]], '#e9eef5') + poly([[258, 130], [270, 120], [282, 132], [270, 128]], '#e9eef5') + poly([[360, 124], [370, 116], [380, 126]], '#e9eef5');
         // cabin
@@ -540,7 +563,7 @@
         for (let k = 0; k < 14; k++) { const a = (k / 14) * Math.PI * 2; o += `<line x1="${f(cx + Math.cos(a) * rad * 0.25)}" y1="${f(cy + Math.sin(a) * rad * 0.25)}" x2="${f(cx + Math.cos(a) * rad)}" y2="${f(cy + Math.sin(a) * rad)}" stroke="${c}" stroke-width="2" stroke-linecap="round"/><circle cx="${f(cx + Math.cos(a) * rad * 1.12)}" cy="${f(cy + Math.sin(a) * rad * 1.12)}" r="1.6" fill="${c}"/>`; }
         return o + '</g>';
       };
-      g += burst(90, 56, 30, '#ff7a59', 0) + burst(210, 40, 38, '#ffd166', 0.8) + burst(320, 66, 28, '#7fd1e8', 1.6) + burst(150, 96, 20, '#5ef2a4', 2.2) + burst(370, 32, 18, '#ffffff', 1.2);
+      g += burst(90, 56, 30, '#ff8fb5', 0) + burst(210, 40, 38, '#ffd166', 0.8) + burst(320, 66, 28, '#c4a0ff', 1.6) + burst(150, 96, 20, '#ffc2d4', 2.2) + burst(370, 32, 18, '#ffffff', 1.2);
       return { base: b, glow: g };
     },
   };
@@ -656,6 +679,10 @@
         const pr = mulberry32(seed * 5 + i * 17), py = 30 + pr() * 30, px = gx + 120 + pr() * 160;
         late += `<g>${plane(px, py, 0.7, 1)}<animateTransform attributeName="transform" type="translate" values="-30,4;30,-4" dur="14s" repeatCount="indefinite"/></g>`;
       }
+      if (t < 0.8) {
+        const sr = mulberry32(seed * 11 + i * 23);
+        for (let k = 0; k < 3; k++) late += sparkle(gx + 20 + sr() * 360, 14 + sr() * 70, 0.6 + sr() * 0.6, ['#ffffff', '#ffd1dc', '#fff2c4'][k], 2.5 + sr() * 2.5);
+      }
       if (res.glow) glow += `<g transform="translate(${gx},0)">${res.glow}</g>`;
     }
     // ground goes under each postcard's props but over the horizon band
@@ -669,10 +696,10 @@
       const gx = i * W;
       if (rv.mode === 'full') { maskBody += `<rect x="${gx - 0.5}" y="0" width="${W + 1}" height="${H}" fill="#fff"/>`; continue; }
       allFull = false;
-      under += `<rect x="${gx}" y="0" width="${W}" height="${H}" fill="#efe3cc" class="pc-bg"/>`;
+      under += `<rect x="${gx}" y="0" width="${W}" height="${H}" fill="#fbe5e6" class="pc-bg"/>`;
       if (rv.mode === 'hidden') {
-        under += `<text x="${gx + W / 2}" y="${H / 2 + 14}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="44" fill="#cdb78f" class="pc-mark">&#9992;</text>`;
-        if (rv.label) under += `<text x="${gx + W / 2}" y="${H / 2 + 44}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#9a7f55" class="pc-label">${rv.label}</text>`;
+        under += `<text x="${gx + W / 2}" y="${H / 2 + 14}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="44" fill="#eaaab8" class="pc-mark">&#9992;</text>`;
+        if (rv.label) under += `<text x="${gx + W / 2}" y="${H / 2 + 44}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#c0718a" class="pc-label">${rv.label}</text>`;
         continue;
       }
       const tr = mulberry32(seed + i * 3);
@@ -680,9 +707,9 @@
         if (rv.revealed.has(c.owner)) {
           maskBody += `<rect x="${f(c.x - 0.5)}" y="${f(c.y - 0.5)}" width="${f(c.w + 1)}" height="${f(c.h + 1)}" fill="#fff"/>`;
         } else {
-          const tone = mix('#f6eddc', '#eadbbe', tr());
-          under += `<rect x="${f(c.x)}" y="${f(c.y)}" width="${f(c.w)}" height="${f(c.h)}" fill="${tone}" stroke="#dcc8a2" stroke-width="1.5" stroke-dasharray="5 3" class="pc-tile"/>`;
-          if (c.w > 34 && c.h > 30) under += `<text x="${f(c.x + c.w / 2)}" y="${f(c.y + c.h / 2 + 7)}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="${f(Math.min(22, c.h / 3))}" fill="#cdb78f" class="pc-mark">&#9992;</text>`;
+          const tone = mix('#fdf0f0', '#f8dde1', tr());
+          under += `<rect x="${f(c.x)}" y="${f(c.y)}" width="${f(c.w)}" height="${f(c.h)}" fill="${tone}" stroke="#efc3ca" stroke-width="1.5" stroke-dasharray="5 3" class="pc-tile"/>`;
+          if (c.w > 34 && c.h > 30) under += `<text x="${f(c.x + c.w / 2)}" y="${f(c.y + c.h / 2 + 7)}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="${f(Math.min(22, c.h / 3))}" fill="#eaaab8" class="pc-mark">&#9992;</text>`;
           if (rv.labels && rv.labels[c.owner]) over += `<rect x="${f(c.x)}" y="${f(c.y)}" width="${f(c.w)}" height="${f(c.h)}" fill="transparent"><title>${rv.labels[c.owner]}</title></rect>`;
         }
       }

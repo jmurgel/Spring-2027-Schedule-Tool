@@ -54,6 +54,7 @@
     for (const [w, r] of Object.entries(L.reflections)) if (!out.reflections[w] || stamp(r) >= stamp(out.reflections[w])) out.reflections[w] = r;
     out.commitments = mergeById(L.commitments, R.commitments, removed);
     out.seeded = L.seeded || R.seeded || undefined;
+    out.recolored = L.recolored || R.recolored || undefined;
     // Day planner: settings and the running timer go to the newest change; each day's check-marks too.
     const PL = Object.assign({ days: {} }, L.planner), PR = Object.assign({ days: {} }, R.planner);
     const pl = {};

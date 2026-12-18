@@ -8,7 +8,7 @@
   weekly class schedule live in `js/data.js`. The schedule
   is copied into the app's editable "My schedule" the first time the page opens; after that Jordan
   edits it in the app. The to-do list starts empty on purpose.
-- `js/scenes.js` draws the weekly travel postcards (original SVG drawings, one destination per week,
+- `js/scenes.js` draws the weekly travel postcards (original SVG drawings in a soft pastel palette, one destination per week,
   fireworks on the last week). `js/planner.js` builds the day plan.
 - The day planner's limits are deliberate and must not be loosened without Jordan asking:
   every study session is followed by a break that can't be removed or skipped, sessions are at most

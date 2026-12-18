@@ -18,11 +18,11 @@ window.PBP_DATA = {
     { from: '2027-05-04', to: '2027-05-07', name: 'Last Week of Semester', kind: 'finals' },
   ],
   courses: [
-    { id: 'mktg', name: 'Marketing', color: '#c8623f', full: 'Principles of Marketing' },
-    { id: 'tax', name: 'Federal Tax', color: '#1f6f78', full: 'Federal Taxation' },
-    { id: 'fin', name: 'Finance', color: '#d9a13b', full: 'Principles of Finance' },
-    { id: 'cost', name: 'Cost Accounting', color: '#5b7fb5', full: 'Cost Accounting' },
-    { id: 'law', name: 'Business Law', color: '#a04f78', full: 'Business Law' },
+    { id: 'mktg', name: 'Marketing', color: '#e0896a', full: 'Principles of Marketing' },
+    { id: 'tax', name: 'Federal Tax', color: '#b4546f', full: 'Federal Taxation' },
+    { id: 'fin', name: 'Finance', color: '#d9a65a', full: 'Principles of Finance' },
+    { id: 'cost', name: 'Cost Accounting', color: '#8f86c9', full: 'Cost Accounting' },
+    { id: 'law', name: 'Business Law', color: '#c9668f', full: 'Business Law' },
   ],
   schedule: [
     { id: 'cm-mktg', c: 'mktg', name: 'Principles of Marketing', kind: 'class', days: [1], start: '18:25', end: '20:50' },
