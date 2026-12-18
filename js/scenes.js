@@ -384,7 +384,7 @@
         b += ripples(r, 12, 0, 400, 186, 200);
         // Copacabana wave pavement
         let wave = 'M0 236';
-        for (let x = 0; x <= 400; x += 20) wave += ` Q${x + 5} 228 ${x + 10} 236 T${x + 20} 236`;
+        for (let x = 0; x < 400; x += 20) wave += ` Q${x + 5} 228 ${x + 10} 236 T${x + 20} 236`;
         b += `<path d="M0 230 L400 230 L400 ${H} L0 ${H} Z" fill="#f7f2e6"/><path d="${wave}" stroke="#2a2a2a" stroke-width="4" fill="none"/>`;
         b += palm(40, 230, 1.15, 0.3) + palm(100, 230, 0.95, -0.2) + palm(360, 230, 1.05, -0.3);
         // umbrellas
