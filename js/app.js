@@ -17,6 +17,7 @@
     { id: 'life-work', name: 'Work & money', color: '#2f6f9f', full: 'Life' },
     { id: 'life-people', name: 'Friends & family', color: '#d9773f', full: 'Life' },
     { id: 'life-errands', name: 'Errands & home', color: '#b8892d', full: 'Life' },
+    { id: 'life-admin', name: 'Registration & deadlines', color: '#7a5ea8', full: 'Key dates' },
   ];
   const FACES = [
     { v: 1, e: '😣', label: 'Rough' }, { v: 2, e: '😕', label: 'Meh' }, { v: 3, e: '😐', label: 'Okay' },

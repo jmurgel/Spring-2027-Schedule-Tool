@@ -1,5 +1,6 @@
-/* Jordan's Spring 2027 semester. The to-do list starts empty: tasks come in
- * through the planner (Add from syllabus, Add a task). The weekly class
+/* Jordan's Spring 2027 semester. The to-do list starts empty apart from the
+ * registration deadlines below: tasks come in through the planner (Add from
+ * syllabus, Add a task). The weekly class
  * schedule below is copied into the planner the first time it opens, and can
  * be changed there afterwards (My schedule).
  * days: 0 = Sunday, 1 = Monday … 6 = Saturday. Times are 24-hour. */
@@ -30,5 +31,11 @@ window.PBP_DATA = {
     { id: 'cm-cost', c: 'cost', name: 'Cost Accounting', kind: 'class', days: [2, 4], start: '11:00', end: '12:15' },
     { id: 'cm-law', c: 'law', name: 'Business Law', kind: 'class', days: [2, 4], start: '14:05', end: '15:20' },
   ],
-  tasks: [],
+  // Registration deadlines from the academic calendar, as reminders to check off.
+  tasks: [
+    { id: 'kd-add', c: 'life-admin', type: 'errand', title: 'Last day to add a class', week: 2, due: '2027-01-20', notes: 'Final check that my schedule is what I want.' },
+    { id: 'kd-drop', c: 'life-admin', type: 'errand', title: 'Last day to drop a class', week: 2, due: '2027-01-22' },
+    { id: 'kd-withdraw', c: 'life-admin', type: 'errand', title: 'Last day to withdraw from a course', week: 11, due: '2027-03-25' },
+    { id: 'kd-withdraw-all', c: 'life-admin', type: 'errand', title: 'Last day to completely withdraw from the semester', week: 13, due: '2027-04-09' },
+  ],
 };
