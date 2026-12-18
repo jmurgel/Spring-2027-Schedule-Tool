@@ -3,5 +3,5 @@
  * The passphrase is never stored here: you type it once on each device.
  * Leave workerUrl empty to turn sync off. */
 window.PBP_SYNC = {
-  workerUrl: '',
+  workerUrl: 'https://planner-sync.jordanmurgel.workers.dev',
 };
