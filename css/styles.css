@@ -455,3 +455,4 @@ input[type=color] { width: 52px; height: 40px; border: 2px solid var(--line); bo
   .pb { gap: 8px; flex-wrap: wrap; }
   .pb-actions { flex-direction: row; margin-left: 88px; }
 }
+.plan-off { margin: 14px 0 0; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--yellow) 16%, var(--surface)); border: 1px dashed var(--yellow); font-size: .92rem; }

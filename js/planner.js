@@ -63,6 +63,9 @@
    *  o.commitments [{ id, name, kind, days:[0..6], start:'HH:MM', end:'HH:MM', color }]
    *  o.focus       tasks to study, most urgent first: [{ id, title, area, color }]
    *  o.skip        { blockId: true } blocks turned off for this day (meals and breaks can't be)
+   *  o.dayOff      optional { name, kind }: a day with no regular classes. kind is
+   *                'holiday' (weekend study goal), 'vacation' (no planned study),
+   *                'reading' or 'finals' (weekday study goal, since study is the point)
    * Returns { blocks, stats, settings }
    */
   function build(o) {
@@ -77,7 +80,9 @@
     const push = (b) => { b.id = b.id || b.kind + '-' + hhmm(b.start).replace(':', ''); blocks.push(b); return b; };
 
     push({ kind: 'wake', start: wake, end: wake + s.morning, title: 'Wake up & get ready', sub: 'Water, light, a slow start', locked: true });
+    const off = o.dayOff || null;
     for (const c of o.commitments || []) {
+      if (off && c.kind === 'class') continue;
       if (!(c.days || []).includes(dow)) continue;
       push({ id: 'c-' + c.id, kind: c.kind === 'class' ? 'class' : 'event', start: mins(c.start), end: mins(c.end), title: c.name, sub: c.where || '', color: c.color, ref: c.id, locked: true });
     }
@@ -100,7 +105,7 @@
     push({ kind: 'sleep', start: bed, end: bed + 30, title: 'Lights out', sub: `${((wake + 1440 - bed % 1440) % 1440 / 60).toFixed(1).replace('.0', '')} hours until you wake up`, locked: true });
 
     // study fills the free gaps, always as session + break pairs
-    const goal = weekend ? s.goalWeekend : s.goalWeekday;
+    const goal = off && off.kind === 'vacation' ? 0 : off && off.kind === 'holiday' ? s.goalWeekend : weekend ? s.goalWeekend : s.goalWeekday;
     let studied = 0, inRow = 0, k = 0;
     const sorted = fixed();
     const gaps = [];
@@ -146,6 +151,7 @@
     return {
       blocks,
       settings: s,
+      dayOff: off,
       stats: {
         goal, study: sum(['study']), rest: sum(['break', 'longbreak']), free: sum(['free']),
         sleep: (wake + 1440 - (bed % 1440)) % 1440, breaks: blocks.filter((b) => b.kind === 'break' || b.kind === 'longbreak').length,

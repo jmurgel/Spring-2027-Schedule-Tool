@@ -139,6 +139,8 @@
     else renderImport();
   }
 
+  // A week whose weekdays are all spring vacation
+  const weekOff = (w) => [0, 1, 2, 3, 4].every((k) => { const o = dayOffFor(addDays(weekStart(w), k)); return o && o.kind === 'vacation'; });
   function renderWeekTabs() {
     const cw = rawWeekOf(today());
     let h = '';
@@ -148,7 +150,7 @@
       const r = saved.reflections[w];
       const pct = ts.length ? Math.round(100 * d / ts.length) : 0;
       h += `<a href="#week-${w}" class="wk ${ui.view === 'week' && ui.week === w ? 'active' : ''} ${w === cw ? 'now' : ''} ${weekDone(w) ? 'complete' : ''}" style="--p:${pct}%" title="Week ${w}: ${d} of ${ts.length} done">` +
-        `<span class="wk-name">Week ${w}</span><span class="wk-sub">${weekDone(w) ? '&#9992; done' : `${d}/${ts.length}`}${exam ? ' <i class="exam-dot" title="Exam this week"></i>' : ''}${r && r.mood ? ' ' + FACES[r.mood - 1].e : ''}</span>` +
+        `<span class="wk-name">Week ${w}</span><span class="wk-sub">${weekDone(w) ? '&#9992; done' : `${d}/${ts.length}`}${exam ? ' <i class="exam-dot" title="Exam this week"></i>' : ''}${r && r.mood ? ' ' + FACES[r.mood - 1].e : ''}${weekOff(w) ? ' 🏖' : ''}</span>` +
         `<span class="wk-bar"></span></a>`;
     }
     const nav = $('weekTabs');
@@ -366,7 +368,8 @@
       .sort((a, b) => (soonExam(b) - soonExam(a)) || byDue(a, b)).slice(0, 6)
       .map((t) => ({ id: t.id, title: (isAssess(t) ? 'Prep: ' : '') + t.title, area: areaName(t), color: color(t) }));
   }
-  const planFor = (date) => P.build({ date, settings: saved.planner.settings, commitments: saved.commitments, focus: focusFor(date), skip: dayRec(iso(date)).skip });
+  const dayOffFor = (date) => { const k = iso(date); return (DATA.daysOff || []).find((x) => k >= x.from && k <= x.to) || null; };
+  const planFor = (date) => P.build({ date, settings: saved.planner.settings, commitments: saved.commitments, focus: focusFor(date), skip: dayRec(iso(date)).skip, dayOff: dayOffFor(date) });
 
   // A study session opens only after the break before it has been taken.
   function breakBefore(plan, id) {
@@ -393,6 +396,9 @@
     const stat = (v, label, c) => `<div class="stat" style="--c:${c}"><b>${v}</b><span>${label}</span></div>`;
     $('planStats').innerHTML = stat(`${taken}<small> / ${breaks.length}</small>`, 'breaks taken', '#4f8f5f') + stat(`${hrs(studied)}<small> / ${hrs(st.study)}</small>`, 'studied', '#1f6f78') +
       stat(`${ate}<small> / ${meals.length}</small>`, 'meals', '#c8623f') + stat(hrs(st.sleep), 'of sleep planned', '#3b4a7a');
+    const OFF_NOTE = { holiday: 'No classes today. Study is kept to your weekend goal.', vacation: 'Spring vacation: no classes and no planned study. Rest, travel, see people.', reading: 'No regular classes. Study days, with breaks built in.', finals: 'Regular classes don\u2019t meet this week. Check your exam times and add them in My schedule or as tasks.' };
+    $('planOff').hidden = !plan.dayOff;
+    $('planOff').innerHTML = plan.dayOff ? `<b>${esc(plan.dayOff.name)}</b> · ${OFF_NOTE[plan.dayOff.kind] || ''}` : '';
     $('planNote').innerHTML = st.short > 0 ? `Your day only had room for ${hrs(st.study)} of your ${hrs(st.goal)} study goal. That's okay: the plan won't take time from sleep, meals or breaks.` : '';
 
     $('planList').innerHTML = plan.blocks.map((b) => {

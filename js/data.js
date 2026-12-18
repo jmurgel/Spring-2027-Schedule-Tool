@@ -6,6 +6,16 @@
 window.PBP_DATA = {
   version: 1,
   semester: { name: 'Spring 2027', start: '2027-01-11', weeks: 17 },
+  // From Gonzaga's Spring 2027 academic calendar. Regular classes don't meet on these days.
+  daysOff: [
+    { from: '2027-01-18', to: '2027-01-18', name: 'Martin Luther King, Jr. Holiday', kind: 'holiday' },
+    { from: '2027-02-15', to: '2027-02-15', name: 'Presidents\u2019 Day Holiday', kind: 'holiday' },
+    { from: '2027-03-06', to: '2027-03-14', name: 'Spring Vacation', kind: 'vacation' },
+    { from: '2027-03-26', to: '2027-03-26', name: 'Good Friday Holiday', kind: 'holiday' },
+    { from: '2027-03-29', to: '2027-03-29', name: 'Easter Holiday', kind: 'holiday' },
+    { from: '2027-05-01', to: '2027-05-03', name: 'Reading/Study Days', kind: 'reading' },
+    { from: '2027-05-04', to: '2027-05-07', name: 'Last Week of Semester', kind: 'finals' },
+  ],
   courses: [
     { id: 'mktg', name: 'Marketing', color: '#c8623f', full: 'Principles of Marketing' },
     { id: 'tax', name: 'Federal Tax', color: '#1f6f78', full: 'Federal Taxation' },
