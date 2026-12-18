@@ -858,7 +858,6 @@
     $('syncLabel').textContent = SYNC_LABEL[stateName] || 'Sync';
     const signedIn = stateName !== 'signedOut';
     $('syncOut').hidden = signedIn; $('syncIn').hidden = !signedIn;
-    $('syncWho').textContent = P.email();
     $('syncState').textContent = stateName === 'synced' ? 'Everything is saved online.' : stateName === 'syncing' ? 'Saving…'
       : stateName === 'offline' ? 'You\'re offline. Changes are saved here and will sync when you\'re back online.'
       : stateName === 'error' ? 'Couldn\'t reach the sync service' + (detail ? ' (' + detail + ')' : '') + '. Changes are still saved here.' : '';
@@ -866,22 +865,21 @@
   const openSync = () => { $('syncMsg').textContent = ''; $('syncDialog').hidden = false; };
   const closeSync = () => { $('syncDialog').hidden = true; };
   async function doAuth(kind) {
-    const email = $('syncEmail').value.trim(), pass = $('syncPass').value;
-    if (!email || pass.length < 6) { $('syncMsg').textContent = 'Enter your email and a password of at least 6 characters.'; return; }
-    $('syncMsg').textContent = kind === 'up' ? 'Creating your account…' : 'Signing in…';
+    const pass = $('syncPass').value;
+    if (pass.length < 8) { $('syncMsg').textContent = 'Enter your sync passphrase.'; return; }
+    $('syncMsg').textContent = 'Connecting…';
     try {
-      await (kind === 'up' ? window.PBPSync.signUp(email, pass) : window.PBPSync.signIn(email, pass));
+      await window.PBPSync.signIn(pass);
       $('syncPass').value = ''; $('syncMsg').textContent = '';
-      closeSync(); toast('Synced! Sign in on your other devices too ✈');
+      closeSync(); toast('Connected! Do the same on your other devices ✈');
     } catch (err) { $('syncMsg').textContent = (err && err.message) || 'Something went wrong. Try again.'; }
   }
   $('btnSync').addEventListener('click', openSync);
   $('syncClose').addEventListener('click', closeSync);
   $('syncDialog').addEventListener('click', (e) => { if (e.target === $('syncDialog')) closeSync(); });
   $('syncForm').addEventListener('submit', (e) => { e.preventDefault(); doAuth('in'); });
-  $('syncSignUp').addEventListener('click', () => doAuth('up'));
   $('syncNowBtn').addEventListener('click', () => window.PBPSync.syncNow());
-  $('syncSignOut').addEventListener('click', async () => { await window.PBPSync.signOut(); toast('Signed out. Your progress stays on this device.'); });
+  $('syncSignOut').addEventListener('click', async () => { await window.PBPSync.signOut(); toast('Disconnected. Your progress stays on this device.'); });
   if (window.PBPSync) window.PBPSync.init({ getState: () => JSON.parse(JSON.stringify(saved)), setState: applyState, onStatus: showSync });
 
   readHash();

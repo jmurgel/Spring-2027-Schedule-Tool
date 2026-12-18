@@ -1,4 +1,4 @@
-/* Around the World: sync progress between devices with Supabase.
+/* Around the World: sync progress between devices through a Cloudflare Worker.
  *
  * Everything still saves in this browser first (localStorage). When signed in,
  * each change is merged with the copy saved online, so a phone and a laptop
@@ -7,14 +7,14 @@
  * Merging rule: for each item, the most recent change wins. Nothing is lost
  * when two devices change different things.
  *
- * Setup lives in js/sync-config.js (Supabase project URL and its public
- * "anon" key). Without it, the Sync button stays hidden and the app works
- * exactly as before.
+ * The Worker (tools/cloudflare-worker.js) keeps one copy online, locked with
+ * a passphrase. Its address goes in js/sync-config.js; the passphrase is typed
+ * once on each device and kept only in that browser. Without an address, the
+ * Sync button stays hidden and the app works exactly as before.
  */
 (function () {
   'use strict';
 
-  const TABLE = 'progress';
   const DEFAULTS = () => ({ done: {}, doneAt: {}, custom: [], hidden: [], reflections: {}, goals: [], classes: [], removed: {}, commitments: [], planner: {} });
 
   // ---------- merging two saved copies ----------
@@ -75,63 +75,68 @@
   }
   const same = (a, b) => stable(a) === stable(b);
 
-  // ---------- talking to Supabase ----------
+  // ---------- talking to the Worker ----------
   const cfg = window.PBP_SYNC || {};
-  const ready = !!(cfg.url && cfg.anonKey && window.supabase && window.supabase.createClient);
-  let client = null, user = null, hooks = null, timer = null, busy = false, again = false, status = 'off';
+  const base = String(cfg.workerUrl || '').replace(/\/+$/, '');
+  const ready = !!base;
+  const PASS = 'atw-sync-pass';
+  let pass = null, hooks = null, timer = null, busy = false, again = false, status = 'off';
+  try { pass = localStorage.getItem(PASS); } catch (e) { /* storage blocked */ }
 
-  function setStatus(s, detail) { status = s; if (hooks) hooks.onStatus(s, detail, user); }
+  function setStatus(s, detail) { status = s; if (hooks) hooks.onStatus(s, detail); }
+  async function call(method, body) {
+    const res = await fetch(base + '/data', {
+      method, cache: 'no-store',
+      headers: Object.assign({ Authorization: 'Bearer ' + pass }, body ? { 'Content-Type': 'application/json' } : {}),
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    let out = null;
+    try { out = await res.json(); } catch (e) { /* empty */ }
+    if (!res.ok) { const err = new Error((out && out.error) || 'The sync service answered ' + res.status); err.status = res.status; throw err; }
+    return out;
+  }
 
   async function syncNow() {
-    if (!client || !user) return;
+    if (!ready || !pass) return;
     if (busy) { again = true; return; }
     busy = true; setStatus('syncing');
     try {
-      const { data: row, error } = await client.from(TABLE).select('data').eq('user_id', user.id).maybeSingle();
-      if (error) throw error;
+      const row = await call('GET');
       const local = hooks.getState();
       const merged = row && row.data ? merge(local, row.data) : merge(local, {});
       if (!same(merged, local)) hooks.setState(merged);
-      if (!row || !same(merged, row.data)) {
-        const { error: e2 } = await client.from(TABLE).upsert({ user_id: user.id, data: merged, updated_at: new Date().toISOString() });
-        if (e2) throw e2;
-      }
+      if (!row || !same(merged, row.data)) await call('PUT', merged);
       setStatus('synced');
     } catch (err) {
-      setStatus(navigator.onLine === false ? 'offline' : 'error', err && err.message);
+      if (err.status === 401) { forget(); setStatus('signedOut'); }
+      else setStatus(navigator.onLine === false ? 'offline' : 'error', err && err.message);
     } finally {
       busy = false;
       if (again) { again = false; syncNow(); }
     }
   }
-  function changed() { if (!user) return; clearTimeout(timer); timer = setTimeout(syncNow, 700); }
+  function changed() { if (!pass) return; clearTimeout(timer); timer = setTimeout(syncNow, 700); }
+  function forget() { pass = null; try { localStorage.removeItem(PASS); } catch (e) { /* ignore */ } }
 
-  async function signIn(email, password) {
-    const { data, error } = await client.auth.signInWithPassword({ email, password });
-    if (error) throw error;
-    user = data.user; await syncNow();
+  // "Signing in" means checking the passphrase with the Worker, then keeping it in this browser.
+  async function signIn(passphrase) {
+    pass = passphrase;
+    try { await call('GET'); } catch (err) { forget(); throw err.status === 401 ? new Error('That passphrase doesn\u2019t match.') : err; }
+    try { localStorage.setItem(PASS, pass); } catch (e) { /* this browser won't remember it */ }
+    await syncNow();
   }
-  async function signUp(email, password) {
-    const { data, error } = await client.auth.signUp({ email, password });
-    if (error) throw error;
-    if (!data.session) throw new Error('Check your email to confirm your account, then sign in.');
-    user = data.user; await syncNow();
-  }
-  async function signOut() { await client.auth.signOut(); user = null; setStatus('signedOut'); }
+  async function signOut() { forget(); setStatus('signedOut'); }
 
   async function init(h) {
     hooks = h;
     if (!ready) { setStatus('off'); return; }
-    client = window.supabase.createClient(cfg.url, cfg.anonKey);
-    // Pick up changes made on other devices (each check does nothing while signed out).
+    // Pick up changes made on other devices.
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
     window.addEventListener('online', syncNow);
     setInterval(() => { if (document.visibilityState === 'visible') syncNow(); }, 30000);
-    const { data } = await client.auth.getSession();
-    user = data && data.session ? data.session.user : null;
-    if (!user) { setStatus('signedOut'); return; }
+    if (!pass) { setStatus('signedOut'); return; }
     await syncNow();
   }
 
-  window.PBPSync = { init, changed, syncNow, signIn, signUp, signOut, merge, isReady: () => ready, email: () => (user && user.email) || '', status: () => status };
+  window.PBPSync = { init, changed, syncNow, signIn, signOut, merge, isReady: () => ready, email: () => 'this device', status: () => status };
 })();

@@ -16,7 +16,8 @@
   60 minutes, breaks at least 10 minutes and at least a fifth of the session, a long break after at
   most 4 sessions, at least 7 hours of sleep with a 30+ minute wind-down, three meals a day, and at
   most 6 hours of planned study a day. Wake-up is 7:00 on weekdays and 7:30 on weekends by default.
-- Sync between devices uses Supabase: settings in `js/sync-config.js` (project URL and the public
-  anon key only, never the service_role key), table setup in `tools/supabase.sql`, logic in `js/sync.js`.
-  Any new kind of saved data needs a merge rule in `js/sync.js` and a change stamp in `js/app.js`.
-  Use a separate Supabase project from the Fall 2026 planner so the two never overwrite each other.
+- Sync between devices uses a Cloudflare Worker (`tools/cloudflare-worker.js`) with a Workers KV
+  namespace bound as `PLANNER` and the passphrase in a `SYNC_KEY` secret. The Worker's address goes in
+  `js/sync-config.js`; the passphrase never goes in the repo (it's typed on each device and kept in
+  that browser). Client logic and merge rules are in `js/sync.js`: any new kind of saved data needs a
+  merge rule there and a change stamp in `js/app.js`. Never point it at the Fall 2026 planner's storage.

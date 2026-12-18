@@ -13,4 +13,4 @@ fireworks over Hong Kong at finals.
 - **Goals**: bigger goals with steps.
 
 Open `index.html` in a browser; there's no build step. Everything saves in the browser,
-and can sync between devices once `js/sync-config.js` is filled in (see `tools/supabase.sql`).
+and syncs between devices through a small Cloudflare Worker (see `tools/cloudflare-worker.js`).
