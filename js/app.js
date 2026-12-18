@@ -63,6 +63,11 @@
     saveLocal(); refresh(); render(); tick();
   }
   saved.planner = Object.assign(BLANK().planner, saved.planner);
+  // Weekday wake-up moved to 7:00 (Jordan asked, Dec 2026); weekends stay at 7:30.
+  if (saved.planner.settings && !saved.planner.settings.wakeWeekend) {
+    saved.planner.settings = Object.assign({}, saved.planner.settings, { wakeWeekend: saved.planner.settings.wake || '07:30', wake: '07:00' });
+    saved.planner.settingsAt = Date.now();
+  }
   // First visit: copy the built-in class schedule into the editable weekly schedule.
   if (!saved.seeded) {
     (DATA.schedule || []).forEach((x) => {
@@ -419,7 +424,7 @@
         `<span class="pb-time">${fmtMins(b.start)}<small>${fmtMins(b.end)}</small></span>` +
         (checkable ? `<label class="tick"><input type="checkbox" data-block="${key}|${b.id}" ${done ? 'checked' : ''} aria-label="Done: ${esc(b.title)}"><span aria-hidden="true">✓</span></label>` : `<span class="pb-icon" aria-hidden="true">${BLOCK_ICON[b.kind]}</span>`) +
         `<div class="pb-body"><span class="pb-kind">${checkable ? BLOCK_ICON[b.kind] + ' ' : ''}${BLOCK_LABEL[b.kind]} · ${b.end - b.start} min${isBreak(b) ? ' · <b>required</b>' : ''}</span><b class="pb-title">${esc(b.title)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}` +
-        (waiting ? '<small class="pb-lock">🔒 Take the break before this first</small>' : '') + '</div>' +
+        (waiting ? '<small class="pb-lock">🔒 Take the break before this first</small>' : '') + (b.breakAfter ? `<small class="pb-after">☕ Break after ${esc(b.breakAfter)}</small>` : '') + '</div>' +
         (b.kind === 'study' && !done ? `<div class="pb-actions">${isToday ? `<button type="button" class="btn small" data-focus="${key}|${b.id}" ${waiting || saved.planner.timer ? 'disabled' : ''}>${timerOn ? 'Running' : 'Start'}</button>` : ''}<button type="button" class="btn ghost small" data-skip="${key}|${b.id}" title="Not today">Skip</button></div>` : '') +
         `</li>`;
     }).join('');
@@ -428,7 +433,7 @@
     fillPlanForm(false);
   }
 
-  const SETTING_FIELDS = ['wake', 'bed', 'windDown', 'breakfast', 'breakfastLen', 'lunch', 'lunchLen', 'dinner', 'dinnerLen', 'session', 'brk', 'longBrk', 'perLong', 'goalWeekday', 'goalWeekend'];
+  const SETTING_FIELDS = ['wake', 'wakeWeekend', 'bed', 'windDown', 'breakfast', 'breakfastLen', 'lunch', 'lunchLen', 'dinner', 'dinnerLen', 'session', 'brk', 'longBrk', 'perLong', 'goalWeekday', 'goalWeekend'];
   function fillPlanForm(force) {
     const form = $('planForm');
     if (!force && form.contains(document.activeElement)) return;
@@ -482,13 +487,18 @@
     if (!b || saved.planner.timer) return;
     const k = plan.blocks.indexOf(b), next = plan.blocks.slice(k + 1).find(isBreak);
     saved.planner.timerAt = Date.now();
-    saved.planner.timer = { date: key, id, title: b.title, phase: 'study', ends: Date.now() + (b.end - b.start) * 60000, brk: next ? next.end - next.start : plan.settings.brk, brkId: next ? next.id : null, started: Date.now() };
+    saved.planner.timer = { date: key, id, title: b.title, after: b.breakAfter || null, phase: 'study', ends: Date.now() + (b.end - b.start) * 60000, brk: next ? next.end - next.start : plan.settings.brk, brkId: next ? next.id : null, started: Date.now() };
     persist(); render(); tick();
   }
   function toBreak() {
     const tm = saved.planner.timer;
     const done = Object.assign({}, dayRec(tm.date).done); done[tm.id] = true;
     setDayRec(tm.date, { done });
+    if (tm.after) {
+      // this session runs into a class: its break waits until the class is over
+      saved.planner.timer = null; saved.planner.timerAt = Date.now(); persist(); tick(); render();
+      toast(`Session done. Head to ${tm.after}; your break is right after it.`); return;
+    }
     saved.planner.timerAt = Date.now();
     saved.planner.timer = Object.assign({}, tm, { phase: 'break', ends: Date.now() + tm.brk * 60000, started: Date.now() });
     persist(); render();

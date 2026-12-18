@@ -21,7 +21,7 @@
   };
 
   const DEFAULTS = () => ({
-    wake: '07:30', bed: '23:00', windDown: 60, morning: 30,
+    wake: '07:00', wakeWeekend: '07:30', bed: '23:00', windDown: 60, morning: 30,
     breakfast: '08:00', breakfastLen: 30, lunch: '12:30', lunchLen: 45, dinner: '18:30', dinnerLen: 45,
     session: 50, brk: 10, longBrk: 30, perLong: 3,
     goalWeekday: 180, goalWeekend: 120, buffer: 10,
@@ -36,10 +36,13 @@
     const s = Object.assign(DEFAULTS(), input || {});
     const notes = [];
     for (const k of ['windDown', 'morning', 'breakfastLen', 'lunchLen', 'dinnerLen', 'session', 'brk', 'longBrk', 'perLong', 'goalWeekday', 'goalWeekend', 'buffer']) s[k] = Number(s[k]) || DEFAULTS()[k];
-    let sleep = (mins(s.wake) - mins(s.bed) + 1440) % 1440;
-    if (sleep < LIMITS.minSleep) {
-      s.bed = hhmm(mins(s.wake) - LIMITS.minSleep);
-      notes.push(`Sleep can't be under 7 hours, so lights out moved to ${s.bed}.`);
+    // wake is for Monday to Friday, wakeWeekend for Saturday and Sunday; both need 7 hours of sleep
+    for (const w of [s.wake, s.wakeWeekend]) {
+      const sleep = (mins(w) - mins(s.bed) + 1440) % 1440;
+      if (sleep < LIMITS.minSleep) {
+        s.bed = hhmm(mins(w) - LIMITS.minSleep);
+        notes.push(`Sleep can't be under 7 hours, so lights out moved to ${s.bed}.`);
+      }
     }
     if (s.session > LIMITS.maxSession) { s.session = LIMITS.maxSession; notes.push('Study sessions are capped at 60 minutes.'); }
     if (s.session < LIMITS.minSession) s.session = LIMITS.minSession;
@@ -72,7 +75,7 @@
     const s = normalize(o.settings).s;
     const dow = o.date.getDay();
     const weekend = dow === 0 || dow === 6;
-    const wake = mins(s.wake);
+    const wake = mins(weekend ? s.wakeWeekend : s.wake);
     let bed = mins(s.bed);
     if (bed <= wake) bed += 1440; // after midnight
     const quiet = bed - s.windDown;
@@ -112,26 +115,42 @@
     let cursor = wake + s.morning;
     for (const b of sorted) {
       if (b.kind === 'wake') continue;
-      if (b.start > cursor) gaps.push([cursor, Math.min(b.start, quiet)]);
+      if (b.start > cursor) gaps.push([cursor, Math.min(b.start, quiet), b]);
       cursor = Math.max(cursor, b.end + (b.kind === 'class' || b.kind === 'event' ? s.buffer : 0));
     }
     const focus = (o.focus || []).slice();
     const skip = o.skip || {};
-    for (const [g0, g1] of gaps) {
-      let t = g0;
+    // When the last session before a class would end in a break right before it, the
+    // session runs up to the class and its break comes straight after the class instead.
+    let resumeAt = 0;
+    const freeAt = (from, len) => {
+      for (let st = from; st < from + 180; st += 5) if (!blocks.some((b) => b.kind !== 'wake' && overlaps(b, { start: st, end: st + len }))) return st;
+      return from;
+    };
+    for (const [g0, g1, gb] of gaps) {
+      let t = Math.max(g0, resumeAt);
+      const endsAtClass = gb && (gb.kind === 'class' || gb.kind === 'event') && gb.start === g1;
       while (goal - studied >= 15) {
         const room = g1 - t;
         const longNext = inRow + 1 >= s.perLong;
         const brk = longNext ? s.longBrk : s.brk;
-        const len = Math.min(s.session, goal - studied, room - brk);
+        let len = Math.min(s.session, goal - studied, room - brk);
+        let after = null;
+        if (endsAtClass && room - (Math.max(len, 0) + brk) < LIMITS.minSession) {
+          const full = Math.min(s.session, goal - studied, room);
+          if (full >= Math.min(LIMITS.minSession, goal - studied)) { len = full; after = gb; }
+        }
         if (len < Math.min(LIMITS.minSession, goal - studied)) break;
         const id = 'study-' + hhmm(t).replace(':', '');
-        if (skip[id]) { t += len + brk; continue; }
+        if (skip[id]) { t += len + (after ? 0 : brk); if (after) break; continue; }
         const task = focus.length ? focus[k % focus.length] : null;
-        push({ id, kind: 'study', start: t, end: t + len, title: task ? task.title : 'Study session', sub: task ? task.area : 'Review notes, catch up, or get ahead', color: task ? task.color : null, task: task ? task.id : null, minutes: len });
-        push({ kind: longNext ? 'longbreak' : 'break', start: t + len, end: t + len + brk, title: longNext ? 'Long break' : 'Break', sub: longNext ? 'Go outside, have a snack, move around' : 'Stand up, drink water, look away from the screen', locked: true });
-        studied += len; t += len + brk; k++;
+        push({ id, kind: 'study', start: t, end: t + len, title: task ? task.title : 'Study session', sub: task ? task.area : 'Review notes, catch up, or get ahead', color: task ? task.color : null, task: task ? task.id : null, minutes: len, breakAfter: after ? after.title : null });
+        const bs = after ? freeAt(after.end, brk) : t + len;
+        push({ kind: longNext ? 'longbreak' : 'break', start: bs, end: bs + brk, title: longNext ? 'Long break' : 'Break', sub: after ? `Right after ${after.title}. ` + (longNext ? 'Go outside, have a snack, move around' : 'Stand up, drink water, look away from the screen') : longNext ? 'Go outside, have a snack, move around' : 'Stand up, drink water, look away from the screen', locked: true });
+        studied += len; k++;
         inRow = longNext ? 0 : inRow + 1;
+        if (after) { resumeAt = bs + brk; t = g1; break; }
+        t += len + brk;
       }
       if (t > g0) inRow = 0; // a class or meal in between counts as rest
     }

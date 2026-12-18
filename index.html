@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=20261218f">
+  <link rel="stylesheet" href="css/styles.css?v=20261218g">
 </head>
 <body>
   <header class="top">
@@ -226,7 +226,10 @@
           <form id="planForm" class="plan-form" autocomplete="off">
             <fieldset><legend>Sleep</legend>
               <div class="row">
-                <label class="field">Wake up<input name="wake" type="time" required></label>
+                <label class="field">Wake up (Mon–Fri)<input name="wake" type="time" required></label>
+                <label class="field">Wake up (weekends)<input name="wakeWeekend" type="time" required></label>
+              </div>
+              <div class="row">
                 <label class="field">Lights out<input name="bed" type="time" required></label>
                 <label class="field">Wind-down (min)<input name="windDown" type="number" min="30" max="120" step="5"></label>
               </div>
@@ -384,13 +387,13 @@
     </div>
   </div>
 
-  <script src="js/data.js?v=20261218f"></script>
-  <script src="js/scenes.js?v=20261218f"></script>
-  <script src="js/smartpaste.js?v=20261218f"></script>
-  <script src="js/planner.js?v=20261218f"></script>
+  <script src="js/data.js?v=20261218g"></script>
+  <script src="js/scenes.js?v=20261218g"></script>
+  <script src="js/smartpaste.js?v=20261218g"></script>
+  <script src="js/planner.js?v=20261218g"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/sync-config.js?v=20261218f"></script>
-  <script src="js/sync.js?v=20261218f"></script>
-  <script src="js/app.js?v=20261218f"></script>
+  <script src="js/sync-config.js?v=20261218g"></script>
+  <script src="js/sync.js?v=20261218g"></script>
+  <script src="js/app.js?v=20261218g"></script>
 </body>
 </html>
