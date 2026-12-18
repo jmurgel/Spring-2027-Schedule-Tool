@@ -8,6 +8,9 @@
   weekly class schedule live in `js/data.js`. The schedule
   is copied into the app's editable "My schedule" the first time the page opens; after that Jordan
   edits it in the app. The to-do list starts empty on purpose.
+- Each week's reflection has a "song of the week" (`saved.reflections[w].song`), found through Apple's free
+  iTunes Search API (JSONP, no key) for cover art and a 30-second preview; the home page's "My semester
+  soundtrack" lists them. It syncs with the reflection's own `updated` stamp.
 - `js/scenes.js` draws the weekly travel postcards (original SVG drawings in a soft pastel palette, one destination per week,
   fireworks on the last week). `js/planner.js` builds the day plan.
 - The day planner's limits are deliberate and must not be loosened without Jordan asking:

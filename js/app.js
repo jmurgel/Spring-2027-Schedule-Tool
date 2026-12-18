@@ -162,7 +162,7 @@
       const r = saved.reflections[w];
       const pct = ts.length ? Math.round(100 * d / ts.length) : 0;
       h += `<a href="#week-${w}" class="wk ${ui.view === 'week' && ui.week === w ? 'active' : ''} ${w === cw ? 'now' : ''} ${weekDone(w) ? 'complete' : ''}" style="--p:${pct}%" title="Week ${w}: ${d} of ${ts.length} done">` +
-        `<span class="wk-name">Week ${w}</span><span class="wk-sub">${weekDone(w) ? '&#9992; done' : `${d}/${ts.length}`}${exam ? ' <i class="exam-dot" title="Exam this week"></i>' : ''}${r && r.mood ? ' ' + FACES[r.mood - 1].e : ''}${weekOff(w) ? ' 🏖' : ''}</span>` +
+        `<span class="wk-name">Week ${w}</span><span class="wk-sub">${weekDone(w) ? '&#9992; done' : `${d}/${ts.length}`}${exam ? ' <i class="exam-dot" title="Exam this week"></i>' : ''}${r && r.mood ? ' ' + FACES[r.mood - 1].e : ''}${weekOff(w) ? ' 🏖' : ''}${r && r.song && r.song.title ? ' ♪' : ''}</span>` +
         `<span class="wk-bar"></span></a>`;
     }
     const nav = $('weekTabs');
@@ -195,6 +195,7 @@
       stat(asDone, as.length, 'exams & quizzes done', '#8f86c9') + stat(total ? Math.round(100 * done / total) + '%' : '0%', null, 'of the trip uncovered', '#d9a65a');
 
     renderToday();
+    renderSoundtrack();
 
     const cw = currentWeek(), ts = tasksIn(cw), d = ts.filter((t) => t.done).length;
     const next = ts.filter((t) => !t.done).sort(byDue).slice(0, 4);
@@ -221,6 +222,7 @@
   }
 
   function renderWeek() {
+    if (songUi.week !== ui.week) { songUi.results = null; songUi.manual = false; songUi.msg = ''; songUi.changing = false; songUi.week = ui.week; }
     const w = ui.week, i = w - 1, start = weekStart(w);
     $('weekTitle').textContent = `Week ${w}` + (w === rawWeekOf(today()) ? ' · this week' : '');
     $('weekDates').textContent = `${fmtDay(start)} – ${fmtDay(addDays(start, 6))}`;
@@ -280,6 +282,111 @@
     if (document.activeElement !== $('rWent')) $('rWent').value = r.went || '';
     if (document.activeElement !== $('rBetter')) $('rBetter').value = r.better || '';
     $('rSaved').textContent = r.updated ? 'Saved ✓' : '';
+    renderSong(w);
+  }
+
+  // ---------- song of the week ----------
+  // Covers come from Apple's free iTunes Search API (no account or key). It's loaded as JSONP,
+  // a plain <script> request, so it works from any page. Only https artwork and preview links are kept.
+  const safeUrl = (u) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : '');
+  function itunesSearch(term) {
+    return new Promise((resolve, reject) => {
+      const cb = 'atwSongs' + Date.now() + Math.floor(Math.random() * 1e4);
+      const s = document.createElement('script');
+      const done = () => { clearTimeout(timer); delete window[cb]; s.remove(); };
+      const timer = setTimeout(() => { done(); reject(new Error('timeout')); }, 9000);
+      window[cb] = (data) => { done(); resolve((data && data.results) || []); };
+      s.onerror = () => { done(); reject(new Error('network')); };
+      s.src = 'https://itunes.apple.com/search?media=music&entity=song&limit=8&term=' + encodeURIComponent(term) + '&callback=' + cb;
+      document.head.appendChild(s);
+    });
+  }
+  const bigArt = (u) => safeUrl(u).replace(/\/\d+x\d+bb\./, '/600x600bb.');
+  const songLinks = (sg) => {
+    const q = encodeURIComponent(`${sg.title} ${sg.artist || ''}`.trim());
+    return `<a class="btn ghost small" href="https://open.spotify.com/search/${q}" target="_blank" rel="noopener">Spotify</a>` +
+      (safeUrl(sg.link) ? `<a class="btn ghost small" href="${esc(safeUrl(sg.link))}" target="_blank" rel="noopener">Apple Music</a>` : '');
+  };
+  function coverHtml(sg, cls) {
+    const art = sg && safeUrl(sg.art);
+    if (art) return `<img class="${cls}" src="${esc(art)}" alt="Cover of ${esc(sg.album || sg.title)}" loading="lazy">`;
+    const letter = sg && sg.title ? esc(sg.title.trim().charAt(0).toUpperCase()) : '♪';
+    return `<span class="${cls} cover-blank" aria-hidden="true"><span>${letter}</span></span>`;
+  }
+  const songUi = { results: null, busy: false, manual: false, msg: '' };
+
+  function renderSong(w) {
+    const r = saved.reflections[w] || {}, sg = r.song;
+    if (sg && sg.title && !songUi.changing) {
+      $('songBox').innerHTML = `<div class="song-card">${coverHtml(sg, 'song-cover')}<div class="song-info"><b>${esc(sg.title)}</b><span>${esc(sg.artist || '')}</span>${sg.album ? `<small>${esc(sg.album)}</small>` : ''}` +
+        `<div class="song-actions">${safeUrl(sg.preview) ? `<button type="button" class="btn small" data-preview="${esc(safeUrl(sg.preview))}">▶ Preview</button>` : ''}${songLinks(sg)}<button type="button" class="btn ghost small" id="songChange">Change</button><button type="button" class="btn ghost small" id="songRemove">Remove</button></div></div></div>` +
+        `<label class="field song-why">Why this song?<textarea id="songWhy" rows="2" maxlength="400" placeholder="What it meant this week, a lyric that stuck, where I heard it…"></textarea></label>`;
+      if (document.activeElement !== $('songWhy')) $('songWhy').value = sg.why || '';
+      return;
+    }
+    const res = songUi.results;
+    $('songBox').innerHTML = `<form id="songSearch" class="song-search" autocomplete="off"><input id="songQ" placeholder="Search a song or artist" maxlength="100" aria-label="Search a song"><button type="submit" class="btn small" ${songUi.busy ? 'disabled' : ''}>${songUi.busy ? 'Searching…' : 'Search'}</button></form>` +
+      (songUi.msg ? `<p class="muted small">${esc(songUi.msg)}</p>` : '') +
+      (res && res.length ? `<ul class="song-results">${res.map((x, k) => `<li><button type="button" data-pick="${k}">${coverHtml({ art: safeUrl(x.artworkUrl100), title: x.trackName }, 'song-thumb')}<span><b>${esc(x.trackName)}</b><small>${esc(x.artistName)}${x.collectionName ? ' · ' + esc(x.collectionName) : ''}</small></span></button></li>`).join('')}</ul>` : '') +
+      (songUi.manual ? `<form id="songManual" class="song-manual" autocomplete="off"><div class="row"><input id="songT" placeholder="Song" maxlength="100" required aria-label="Song"><input id="songA" placeholder="Artist" maxlength="100" aria-label="Artist"><button type="submit" class="btn small">Add</button></div></form>`
+        : `<button type="button" class="linkish small" id="songManualBtn">Add it without searching</button>`) +
+      (songUi.changing ? ` <button type="button" class="linkish small" id="songCancel">Keep ${esc(sg.title)}</button>` : '');
+  }
+  async function searchSongs(term) {
+    songUi.busy = true; songUi.msg = ''; renderSong(ui.week);
+    try {
+      songUi.results = await itunesSearch(term);
+      if (!songUi.results.length) songUi.msg = 'No matches. Try the artist\u2019s name too, or add it without searching.';
+    } catch (e) {
+      songUi.results = null; songUi.manual = true;
+      songUi.msg = 'Couldn\u2019t reach the music search right now, so add it by hand. You can search again later for the cover.';
+    }
+    songUi.busy = false; renderSong(ui.week);
+    const q = $('songQ'); if (q) q.value = term;
+  }
+  function setSong(sg) {
+    const old = (saved.reflections[ui.week] || {}).song;
+    if (old && old.why && !sg.why) sg.why = old.why;
+    saveReflection({ song: sg });
+    songUi.results = null; songUi.manual = false; songUi.msg = ''; songUi.changing = false;
+    renderSong(ui.week); renderWeekTabs();
+    toast('Song of the week saved ♪');
+  }
+  function pickSong(k) {
+    const x = songUi.results && songUi.results[k];
+    if (!x) return;
+    setSong({ title: x.trackName, artist: x.artistName, album: x.collectionName || '', art: bigArt(x.artworkUrl100), preview: safeUrl(x.previewUrl), link: safeUrl(x.trackViewUrl) });
+  }
+
+  // 30-second previews: one at a time
+  let player = null;
+  function playPreview(btn) {
+    const url = btn.dataset.preview;
+    if (player && player.src === url && !player.paused) { player.pause(); return; }
+    if (player) player.pause();
+    player = new Audio(url);
+    document.querySelectorAll('[data-preview]').forEach((b) => { b.textContent = '▶ Preview'; });
+    player.play().then(() => { btn.textContent = '❚❚ Pause'; }).catch(() => toast('That preview won\u2019t play here.'));
+    player.onpause = player.onended = () => { btn.textContent = '▶ Preview'; };
+  }
+
+  // Home: the semester soundtrack
+  function renderSoundtrack() {
+    const picks = [];
+    for (let w = 1; w <= WEEKS; w++) { const sg = (saved.reflections[w] || {}).song; if (sg && sg.title) picks.push({ w, sg }); }
+    const cw = rawWeekOf(today());
+    $('soundCount').textContent = picks.length ? `${picks.length} song${picks.length === 1 ? '' : 's'} so far` : '';
+    let h = '';
+    for (let w = 1; w <= WEEKS; w++) {
+      const sg = (saved.reflections[w] || {}).song;
+      if (sg && sg.title) {
+        h += `<li class="track"><a href="#week-${w}" class="track-cover">${coverHtml(sg, 'track-img')}</a><div class="track-text"><small>Week ${w}</small><b>${esc(sg.title)}</b><span>${esc(sg.artist || '')}</span>` +
+          (safeUrl(sg.preview) ? `<button type="button" class="track-play" data-preview="${esc(safeUrl(sg.preview))}" aria-label="Play a preview of ${esc(sg.title)}">▶ Preview</button>` : '') + `</div></li>`;
+      } else if (w <= Math.max(cw, 1)) {
+        h += `<li class="track empty-track"><a href="#week-${w}" class="track-cover"><span class="track-img cover-blank"><span>♪</span></span></a><div class="track-text"><small>Week ${w}</small><span>No song yet</span><a href="#week-${w}" class="linkish small">Pick one</a></div></li>`;
+      }
+    }
+    $('soundtrack').innerHTML = h || '<li class="empty">Your soundtrack starts in week 1. Pick a song in each week\u2019s reflection.</li>';
   }
 
   // ---------- weekly commitments (classes, work, clubs) ----------
@@ -783,6 +890,8 @@
   });
   document.addEventListener('input', (e) => { const d = e.target.dataset || {}; if (d.pv != null && d.f === 'title') ui.preview[Number(d.pv)].title = e.target.value; });
   document.addEventListener('submit', (e) => {
+    if (e.target.id === 'songSearch') { e.preventDefault(); const q = $('songQ').value.trim(); if (q) searchSongs(q); return; }
+    if (e.target.id === 'songManual') { e.preventDefault(); const tt = $('songT').value.trim(); if (tt) setSong({ title: tt, artist: $('songA').value.trim(), album: '', art: '', preview: '', link: '' }); return; }
     const f = e.target.closest('.step-form');
     if (!f) return;
     e.preventDefault();
@@ -794,6 +903,12 @@
   document.addEventListener('click', (e) => {
     const t = e.target;
     const d = t.closest('[data-done]'); if (d) setDone(d.dataset.done, true);
+    const pv = t.closest('[data-preview]'); if (pv) playPreview(pv);
+    const pk = t.closest('[data-pick]'); if (pk) pickSong(Number(pk.dataset.pick));
+    if (t.closest('#songManualBtn')) { songUi.manual = true; renderSong(ui.week); $('songT').focus(); }
+    if (t.closest('#songChange')) { const sg = (saved.reflections[ui.week] || {}).song; songUi.changing = true; songUi.results = null; renderSong(ui.week); const q = $('songQ'); if (q && sg) { q.value = `${sg.title} ${sg.artist || ''}`.trim(); q.focus(); } }
+    if (t.closest('#songCancel')) { songUi.changing = false; songUi.results = null; songUi.manual = false; songUi.msg = ''; renderSong(ui.week); }
+    if (t.closest('#songRemove') && confirm('Remove this week\u2019s song?')) { if (player) player.pause(); saveReflection({ song: null }); songUi.changing = false; renderSong(ui.week); renderWeekTabs(); }
     const fo = t.closest('[data-focus]'); if (fo && !fo.disabled) { const [k, id] = fo.dataset.focus.split('|'); startFocus(k, id); }
     const sk = t.closest('[data-skip]'); if (sk) { const [k, id] = sk.dataset.skip.split('|'); skipBlock(k, id); }
     const us = t.closest('[data-unskip]'); if (us) { setDayRec(us.dataset.unskip, { skip: {} }); render(); }
@@ -808,6 +923,12 @@
     if (sr) { const [gid, sid] = sr.dataset.stepRemove.split(':'); const g = findGoal(gid); if (g) { g.steps = g.steps.filter((s) => s.id !== sid); g.updated = Date.now(); persist(); renderGoals(); } }
   });
   $('rWent').addEventListener('input', (e) => { clearTimeout(reflTimer); $('rSaved').textContent = 'Saving…'; reflTimer = setTimeout(() => saveReflection({ went: e.target.value }), 400); });
+  document.addEventListener('input', (e) => {
+    if (e.target.id !== 'songWhy') return;
+    clearTimeout(reflTimer); $('rSaved').textContent = 'Saving…';
+    const why = e.target.value;
+    reflTimer = setTimeout(() => { const sg = (saved.reflections[ui.week] || {}).song; if (sg) saveReflection({ song: Object.assign({}, sg, { why }) }); }, 400);
+  });
   $('rBetter').addEventListener('input', (e) => { clearTimeout(reflTimer); $('rSaved').textContent = 'Saving…'; reflTimer = setTimeout(() => saveReflection({ better: e.target.value }), 400); });
   $('prevWeek').addEventListener('click', () => go('#week-' + clampWeek(ui.week - 1)));
   $('nextWeek').addEventListener('click', () => go('#week-' + clampWeek(ui.week + 1)));

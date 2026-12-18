@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=20261218i">
+  <link rel="stylesheet" href="css/styles.css?v=20261218k">
 </head>
 <body>
   <header class="top">
@@ -50,6 +50,11 @@
     <section class="card band-sky today-strip" id="todayCard">
       <div class="tasks-head"><h2 id="todayTitle">Today's plan</h2><a class="btn ghost small" href="#planner">Open day planner</a></div>
       <ol class="today-classes" id="todayClasses"></ol>
+    </section>
+
+    <section class="card band-pink soundtrack-card" id="soundtrackCard">
+      <div class="tasks-head"><h2>My semester soundtrack</h2><span class="muted small" id="soundCount"></span></div>
+      <ol class="soundtrack" id="soundtrack"></ol>
     </section>
 
     <div class="grid-3">
@@ -105,6 +110,11 @@
         <label class="field">What could have gone better
           <textarea id="rBetter" rows="3" maxlength="2000" placeholder="What would I change next week?"></textarea>
         </label>
+        <div class="song-of-week">
+          <p class="q">♪ Song of the week</p>
+          <p class="muted small">A song I loved this week, or one that sums it up.</p>
+          <div id="songBox"></div>
+        </div>
         <p class="saved muted small" id="rSaved" aria-live="polite"></p>
       </section>
 
@@ -386,12 +396,12 @@
     </div>
   </div>
 
-  <script src="js/data.js?v=20261218i"></script>
-  <script src="js/scenes.js?v=20261218i"></script>
-  <script src="js/smartpaste.js?v=20261218i"></script>
-  <script src="js/planner.js?v=20261218i"></script>
-  <script src="js/sync-config.js?v=20261218i"></script>
-  <script src="js/sync.js?v=20261218i"></script>
-  <script src="js/app.js?v=20261218i"></script>
+  <script src="js/data.js?v=20261218k"></script>
+  <script src="js/scenes.js?v=20261218k"></script>
+  <script src="js/smartpaste.js?v=20261218k"></script>
+  <script src="js/planner.js?v=20261218k"></script>
+  <script src="js/sync-config.js?v=20261218k"></script>
+  <script src="js/sync.js?v=20261218k"></script>
+  <script src="js/app.js?v=20261218k"></script>
 </body>
 </html>

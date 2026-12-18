@@ -8,7 +8,7 @@ fireworks over Hong Kong at finals.
   study sessions for whatever is due soonest, and puts a break after every session.
   The focus timer runs a session, then a break that can't be skipped.
 - **My schedule**: the weekly timetable (classes, work, clubs), editable in the page.
-- **Weeks**: tasks by week, weekly reflection, exams and quizzes coming up.
+- **Weeks**: tasks by week, weekly reflection with a song of the week (cover art and a preview clip from Apple's music search), exams and quizzes coming up.
 - **Add from syllabus**: paste a syllabus schedule and it's sorted into weeks.
 - **Goals**: bigger goals with steps.
 
