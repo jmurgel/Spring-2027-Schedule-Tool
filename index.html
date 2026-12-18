@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Around the World: a semester planner and day scheduler where every finished task uncovers part of a postcard from somewhere new.">
+  <title>Around the World · Jordan's Spring 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css?v=20261218a">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#home"><span class="logo" aria-hidden="true">&#9992;</span><span>Around the World</span></a>
+    <nav class="main-nav" aria-label="Sections">
+      <a href="#home" data-nav="home">Home</a>
+      <a href="#week-1" data-nav="week" id="navWeeks">Weeks</a>
+      <a href="#planner" data-nav="planner">Day planner</a>
+      <a href="#schedule" data-nav="schedule">My schedule</a>
+      <a href="#goals" data-nav="goals">Goals</a>
+      <a href="#import" data-nav="import">Add from syllabus</a>
+    </nav>
+    <div class="top-right">
+      <div class="overall" title="Everything finished this semester">
+        <div class="bar"><span id="overallBar"></span></div>
+        <span id="overallText"></span>
+      </div>
+      <button type="button" class="sync-btn" id="btnSync" hidden><span class="sync-dot" aria-hidden="true"></span><span id="syncLabel">Sync</span></button>
+    </div>
+  </header>
+  <nav class="weeks" id="weekTabs" aria-label="Weeks"></nav>
+
+  <!-- ================= HOME ================= -->
+  <main id="homeView" class="page">
+    <section class="card band-rainbow" id="solution">
+      <h2 class="label">Spring 2027 · the trip</h2>
+      <div class="hero-row">
+        <div>
+          <h1 class="display">My semester, around the world</h1>
+          <p class="muted" id="bigSub"></p>
+        </div>
+        <button type="button" class="btn" id="btnDownload">Save my trip</button>
+      </div>
+      <p class="how">Every week is a stop somewhere new. Each task I finish, for school or for life, uncovers a piece of that week's postcard, and finishing the week lands me there. By finals the postcards join into one trip around the world, from a Mount Fuji sunrise to fireworks over Hong Kong. Tap a week to open it.</p>
+      <div class="pano-rows" id="pano"></div>
+      <div class="stats" id="stats"></div>
+    </section>
+
+    <section class="card band-sky today-strip" id="todayCard">
+      <div class="tasks-head"><h2 id="todayTitle">Today's plan</h2><a class="btn ghost small" href="#planner">Open day planner</a></div>
+      <ol class="today-classes" id="todayClasses"></ol>
+    </section>
+
+    <div class="grid-3">
+      <section class="card band-orange" id="thisWeekCard"></section>
+      <section class="card band-sky">
+        <h2>Exams &amp; quizzes coming up</h2>
+        <ul class="mini-list" id="upcoming"></ul>
+      </section>
+      <section class="card band-green">
+        <h2>Goals I'm aiming for</h2>
+        <ul class="goal-mini" id="goalMini"></ul>
+        <a class="btn ghost small" href="#goals">See all goals</a>
+      </section>
+    </div>
+
+    <section class="card band-red" id="catchupCard" hidden>
+      <h2>Catch up</h2>
+      <p class="muted small">Unfinished tasks from earlier weeks. Check them off here, or open their week.</p>
+      <ul class="mini-list" id="catchup"></ul>
+    </section>
+
+  </main>
+
+  <!-- ================= WEEK ================= -->
+  <main id="weekView" class="page week-layout" hidden>
+    <div class="col">
+      <section class="card band-rainbow" id="picCard">
+        <div class="week-head">
+          <button type="button" class="round" id="prevWeek" aria-label="Previous week">&#8249;</button>
+          <div class="week-head-text">
+            <h1 class="display" id="weekTitle"></h1>
+            <p class="muted" id="weekDates"></p>
+          </div>
+          <button type="button" class="round" id="nextWeek" aria-label="Next week">&#8250;</button>
+        </div>
+        <div class="picture" id="picture"></div>
+        <div class="meter">
+          <div class="bar"><span id="pieceBar"></span></div>
+          <span id="pieceText"></span>
+        </div>
+        <p class="scene-name" id="sceneName"></p>
+      </section>
+
+      <section class="card band-pink reflection" id="reflection">
+        <h2>Weekly reflection</h2>
+        <p class="q">How did this week feel?</p>
+        <div class="scale faces" id="faces" role="radiogroup" aria-label="How the week felt"></div>
+        <p class="q">How productive did I feel?</p>
+        <div class="scale bolts" id="bolts" role="radiogroup" aria-label="How productive I felt"></div>
+        <label class="field">How the week went
+          <textarea id="rWent" rows="3" maxlength="2000" placeholder="What went well? What am I proud of?"></textarea>
+        </label>
+        <label class="field">What could have gone better
+          <textarea id="rBetter" rows="3" maxlength="2000" placeholder="What would I change next week?"></textarea>
+        </label>
+        <p class="saved muted small" id="rSaved" aria-live="polite"></p>
+      </section>
+
+      <section class="card band-sky" id="assessCard">
+        <h2>This week's exams &amp; quizzes</h2>
+        <ul class="mini-list" id="weekAssess"></ul>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card band-orange" id="tasksCard">
+        <div class="tasks-head">
+          <h2>To do</h2>
+          <div class="seg" role="group" aria-label="Show">
+            <button type="button" data-show="all" class="on">All</button>
+            <button type="button" data-show="school">School</button>
+            <button type="button" data-show="life">Life</button>
+          </div>
+          <label class="check"><input type="checkbox" id="hideDone"> Hide finished</label>
+        </div>
+        <div id="taskGroups"></div>
+        <form id="addForm" class="add" autocomplete="off">
+          <p class="add-title">Add a task</p>
+          <input id="fTitle" placeholder="e.g. Study for Exam 3, Call mom, Gym" required maxlength="140">
+          <div class="row">
+            <select id="fCat" aria-label="Class or life area"></select>
+            <select id="fType" aria-label="Type"></select>
+            <input id="fDue" type="date" aria-label="Due date (optional)">
+            <button type="submit" class="btn">Add</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card band-green" id="coursesCard">
+        <h2>This week by area</h2>
+        <ul class="course-stats" id="weekCourses"></ul>
+      </section>
+    </div>
+  </main>
+
+  <!-- ================= SCHEDULE ================= -->
+  <main id="scheduleView" class="page" hidden>
+    <section class="card band-rainbow">
+      <div class="hero-row">
+        <div>
+          <h1 class="display">My weekly schedule</h1>
+          <p class="muted">Classes, work, clubs, anything that happens at the same time every week. The day planner builds study time, meals and breaks around these.</p>
+        </div>
+      </div>
+      <div class="sched-legend" id="schedLegend"></div>
+      <p class="empty" id="schedEmpty" hidden>No classes yet. Add them below.</p>
+      <div class="timetable-wrap"><div class="timetable" id="timetable"></div></div>
+    </section>
+    <div class="grid-2">
+      <section class="card band-orange">
+        <h2>Add to my week</h2>
+        <form id="commitForm" class="commit-form" autocomplete="off">
+          <label class="field">Name<input id="cName" maxlength="60" placeholder="e.g. Cost Accounting, Work at the library" required></label>
+          <div class="row">
+            <label class="field">Type<select id="cKind"><option value="class">Class</option><option value="work">Work</option><option value="club">Club or meeting</option><option value="other">Other</option></select></label>
+            <label class="field">Where (optional)<input id="cWhere" maxlength="40" placeholder="Room or building"></label>
+          </div>
+          <fieldset class="days" id="cDays"><legend>Days</legend>
+            <label><input type="checkbox" value="1"><span>Mon</span></label><label><input type="checkbox" value="2"><span>Tue</span></label><label><input type="checkbox" value="3"><span>Wed</span></label><label><input type="checkbox" value="4"><span>Thu</span></label><label><input type="checkbox" value="5"><span>Fri</span></label><label><input type="checkbox" value="6"><span>Sat</span></label><label><input type="checkbox" value="0"><span>Sun</span></label>
+          </fieldset>
+          <div class="row">
+            <label class="field">Starts<input id="cStart" type="time" required></label>
+            <label class="field">Ends<input id="cEnd" type="time" required></label>
+            <label class="field color-field">Color<input id="cColor" type="color" value="#1f6f78"></label>
+          </div>
+          <button type="submit" class="btn">Add to my week</button>
+        </form>
+      </section>
+      <section class="card band-sky">
+        <h2>Everything on my week</h2>
+        <ul class="commit-list" id="commitList"></ul>
+      </section>
+    </div>
+  </main>
+
+  <!-- ================= DAY PLANNER ================= -->
+  <main id="plannerView" class="page" hidden>
+    <section class="card band-rainbow">
+      <div class="plan-head">
+        <button type="button" class="round" id="planPrev" aria-label="Previous day">&#8249;</button>
+        <div class="plan-head-text">
+          <p class="label">Day planner</p>
+          <h1 class="display" id="planDay">Today</h1>
+          <p class="muted" id="planSub"></p>
+        </div>
+        <button type="button" class="round" id="planNext" aria-label="Next day">&#8250;</button>
+      </div>
+      <div class="plan-tools"><button type="button" class="btn ghost small" id="planToday" hidden>Back to today</button></div>
+      <div class="stats" id="planStats"></div>
+      <p class="plan-note" id="planNote"></p>
+    </section>
+    <div class="plan-layout">
+      <section class="card band-sky">
+        <div class="tasks-head"><h2>The plan</h2><button type="button" class="btn ghost small" id="planNotify">Turn on reminders</button></div>
+        <p class="muted small">Study sessions are picked from what's due soonest, exams first. Press Start for a focus timer: when it ends, your break starts and can't be skipped.</p>
+        <ol class="plan-list" id="planList"></ol>
+        <p class="muted small" id="planSkipped"></p>
+      </section>
+      <div class="col">
+        <section class="card band-green rules">
+          <h2>House rules</h2>
+          <ul>
+            <li><b>Every study session ends in a break.</b> Breaks can't be deleted, and the next session stays locked until the break is taken.</li>
+            <li><b>No session longer than an hour.</b> A break is at least 10 minutes, and at least a fifth of the session.</li>
+            <li><b>A long break after every few sessions</b> (4 at most).</li>
+            <li><b>At least 7 hours of sleep</b>, with a wind-down before bed: no studying in that time.</li>
+            <li><b>Three meals, every day.</b> If a class is in the way, the meal moves; it never disappears.</li>
+            <li><b>No more than 6 hours of planned study a day.</b> What doesn't fit stays free time.</li>
+          </ul>
+        </section>
+        <section class="card band-orange">
+          <h2>My routine</h2>
+          <form id="planForm" class="plan-form" autocomplete="off">
+            <fieldset><legend>Sleep</legend>
+              <div class="row">
+                <label class="field">Wake up<input name="wake" type="time" required></label>
+                <label class="field">Lights out<input name="bed" type="time" required></label>
+                <label class="field">Wind-down (min)<input name="windDown" type="number" min="30" max="120" step="5"></label>
+              </div>
+            </fieldset>
+            <fieldset><legend>Meals</legend>
+              <div class="row">
+                <label class="field">Breakfast<input name="breakfast" type="time" required></label>
+                <label class="field">Minutes<input name="breakfastLen" type="number" min="20" max="90" step="5"></label>
+              </div>
+              <div class="row">
+                <label class="field">Lunch<input name="lunch" type="time" required></label>
+                <label class="field">Minutes<input name="lunchLen" type="number" min="20" max="90" step="5"></label>
+              </div>
+              <div class="row">
+                <label class="field">Dinner<input name="dinner" type="time" required></label>
+                <label class="field">Minutes<input name="dinnerLen" type="number" min="20" max="90" step="5"></label>
+              </div>
+            </fieldset>
+            <fieldset><legend>Study</legend>
+              <div class="row">
+                <label class="field">Session (min)<input name="session" type="number" min="25" max="60" step="5"></label>
+                <label class="field">Break (min)<input name="brk" type="number" min="10" max="30" step="1"></label>
+              </div>
+              <div class="row">
+                <label class="field">Long break (min)<input name="longBrk" type="number" min="20" max="60" step="5"></label>
+                <label class="field">Long break after<input name="perLong" type="number" min="1" max="4" step="1"></label>
+              </div>
+              <div class="row">
+                <label class="field">Study goal, weekdays (hours)<input name="goalWeekday" type="number" min="0.5" max="6" step="0.5"></label>
+                <label class="field">Study goal, weekends (hours)<input name="goalWeekend" type="number" min="0" max="6" step="0.5"></label>
+              </div>
+            </fieldset>
+            <button type="submit" class="btn">Save my routine</button>
+            <p class="plan-msg" id="planMsg" aria-live="polite"></p>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= GOALS ================= -->
+  <main id="goalsView" class="page" hidden>
+    <section class="card band-rainbow">
+      <h1 class="display">Goals &amp; vision</h1>
+      <p class="muted">Bigger things I'm working toward. These don't build the picture. They're the targets that keep me pointed in the right direction.</p>
+      <form id="goalForm" class="goal-form" autocomplete="off">
+        <input id="gTitle" placeholder="A goal, e.g. Ace Federal Taxation" required maxlength="120">
+        <div class="row">
+          <select id="gKind" aria-label="Goal type">
+            <option value="academic">Academic</option>
+            <option value="personal">Personal</option>
+          </select>
+          <input id="gDate" type="date" aria-label="Target date (optional)">
+          <button type="submit" class="btn">Add goal</button>
+        </div>
+        <input id="gWhy" placeholder="Why it matters to me (optional)" maxlength="200">
+      </form>
+    </section>
+    <div class="grid-2">
+      <section class="card band-sky">
+        <h2>Academic goals</h2>
+        <div class="goal-list" id="goalsAcademic"></div>
+      </section>
+      <section class="card band-pink">
+        <h2>Personal goals</h2>
+        <div class="goal-list" id="goalsPersonal"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ================= IMPORT ================= -->
+  <main id="importView" class="page" hidden>
+    <section class="card band-rainbow">
+      <h1 class="display">Add from a syllabus</h1>
+      <p class="muted">Copy a schedule from a syllabus, Canvas module or calendar and paste it below. Smart paste finds the dates, works out what each line is (reading, quiz, exam, assignment…) and sorts everything into the right week. Check the preview, fix anything it got wrong, then add it.</p>
+      <div class="import-grid">
+        <label class="field">Paste here
+          <textarea id="pasteBox" rows="12" placeholder="Tuesday  Sept. 15   Chapter 1 reading&#10;Thursday Sept. 17   Group Project Part 1 due at end of class&#10;Oct 29  Test 1"></textarea>
+        </label>
+        <div class="import-side">
+          <label class="field">Which class is this for?
+            <select id="pasteClass"></select>
+          </label>
+          <div id="newClassBox" class="new-class" hidden>
+            <label class="field">New class name<input id="newClassName" maxlength="40" placeholder="e.g. Business Law"></label>
+            <label class="field">Color<input id="newClassColor" type="color" value="#c8623f"></label>
+          </div>
+          <button type="button" class="btn" id="btnParse">Sort it into weeks</button>
+          <p class="muted small">Tip: lines with no date of their own use the date above them, which is how most syllabus tables are laid out.</p>
+        </div>
+      </div>
+    </section>
+    <section class="card band-orange" id="previewCard" hidden>
+      <div class="tasks-head">
+        <h2 id="previewTitle">Preview</h2>
+        <button type="button" class="btn" id="btnImport">Add to my planner</button>
+      </div>
+      <div class="preview-wrap"><table class="preview" id="previewTable"></table></div>
+    </section>
+  </main>
+
+  <footer class="foot"><span class="spark">&#9992;</span> <strong>Jordan Murgel</strong> <span class="spark">&#9992;</span></footer>
+
+  <div class="focus-bar" id="focusBar" hidden>
+    <span class="focus-dot" aria-hidden="true"></span>
+    <span class="focus-text"><small>Studying</small><b id="focusTitle"></b></span>
+    <span class="focus-clock" id="focusClock">0:00</span>
+    <button type="button" class="btn ghost small" id="focusStop">Finish early</button>
+  </div>
+  <div class="break-screen" id="breakScreen" hidden role="dialog" aria-modal="true" aria-labelledby="breakHeading">
+    <div class="break-card">
+      <p class="eyebrow">Break time</p>
+      <h2 class="display" id="breakHeading">Step away for a bit</h2>
+      <p class="break-clock" id="breakClock">10:00</p>
+      <ul class="break-tips" id="breakTips"></ul>
+      <p class="muted small" id="breakWait">This break can't be skipped. Your next session unlocks when the timer ends.</p>
+      <button type="button" class="btn" id="breakDone" hidden>I'm rested, back to it</button>
+    </div>
+  </div>
+
+  <div id="syncDialog" class="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="syncTitle">
+      <button type="button" class="remove modal-x" id="syncClose" aria-label="Close">&times;</button>
+      <h2 id="syncTitle">Sync my planner</h2>
+      <div id="syncOut">
+        <p class="muted small">Sign in on each phone, tablet or computer you use. Your tasks, schedule, day plans, reflections and goals will stay the same everywhere.</p>
+        <form id="syncForm" autocomplete="on">
+          <label class="field">Email<input id="syncEmail" type="email" autocomplete="username" required></label>
+          <label class="field">Password<input id="syncPass" type="password" autocomplete="current-password" minlength="6" required></label>
+          <div class="row">
+            <button type="submit" class="btn" id="syncSignIn">Sign in</button>
+            <button type="button" class="btn ghost" id="syncSignUp">Create account</button>
+          </div>
+        </form>
+      </div>
+      <div id="syncIn" hidden>
+        <p>Signed in as <b id="syncWho"></b></p>
+        <p class="muted small" id="syncState"></p>
+        <div class="row">
+          <button type="button" class="btn" id="syncNowBtn">Sync now</button>
+          <button type="button" class="btn ghost" id="syncSignOut">Sign out</button>
+        </div>
+      </div>
+      <p class="sync-msg small" id="syncMsg" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="celebrate" class="celebrate" hidden>
+    <div class="celebrate-card">
+      <p class="eyebrow" id="celebrateEyebrow"></p>
+      <h2 class="display" id="celebrateTitle"></h2>
+      <div id="celebratePic" class="celebrate-pic"></div>
+      <button type="button" class="btn" id="celebrateClose">On to the next stop</button>
+    </div>
+  </div>
+
+  <script src="js/data.js?v=20261218a"></script>
+  <script src="js/scenes.js?v=20261218a"></script>
+  <script src="js/smartpaste.js?v=20261218a"></script>
+  <script src="js/planner.js?v=20261218a"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/sync-config.js?v=20261218a"></script>
+  <script src="js/sync.js?v=20261218a"></script>
+  <script src="js/app.js?v=20261218a"></script>
+</body>
+</html>
