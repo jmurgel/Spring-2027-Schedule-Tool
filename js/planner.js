@@ -121,8 +121,11 @@
     };
     const away = off && off.kind === 'vacation';
     if (dow === 1 && !away) chore('laundry-mon', s.laundry, s.laundryLen, { title: 'Laundry day', icon: '🧺', sub: 'Start a load, swap it to the dryer, fold and put it all away. Not optional!', required: true });
-    // Sunday meal prep: required every Sunday, like laundry (left out only on spring vacation)
-    if (dow === 0 && !away) chore('mealprep-sun', s.mealPrep, s.mealPrepLen, { title: 'Meal prep', icon: '🥗', sub: 'Cook a couple of things for the week, portion out lunches, wash fruit and veg. Not optional!', required: true });
+    // Sunday meal prep: required every Sunday, like laundry. During spring vacation it's left out,
+    // except on the vacation's last day, when Jordan is back at school and preps for the week.
+    const isoDay = `${o.date.getFullYear()}-${String(o.date.getMonth() + 1).padStart(2, '0')}-${String(o.date.getDate()).padStart(2, '0')}`;
+    const backAtSchool = away && off.to === isoDay;
+    if (dow === 0 && (!away || backAtSchool)) chore('mealprep-sun', s.mealPrep, s.mealPrepLen, { title: 'Meal prep', icon: '🥗', sub: 'Cook a couple of things for the week, portion out lunches, wash fruit and veg. Not optional!', required: true });
     push({ kind: 'winddown', start: quiet, end: bed, title: 'Wind down', sub: 'No studying or screens. Stretch, read, get ready for bed', locked: true });
     push({ kind: 'sleep', start: bed, end: bed + 30, title: 'Lights out', sub: `${((wake + 1440 - bed % 1440) % 1440 / 60).toFixed(1).replace('.0', '')} hours until you wake up`, locked: true });
 
