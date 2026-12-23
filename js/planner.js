@@ -25,6 +25,7 @@
     breakfast: '08:00', breakfastLen: 30, lunch: '12:30', lunchLen: 45, dinner: '18:30', dinnerLen: 45,
     session: 50, brk: 10, longBrk: 30, perLong: 3,
     goalWeekday: 180, goalWeekend: 120, buffer: 10,
+    satStudy: '09:30', sunStudy: '13:30', sunReset: true,
   });
 
   const mins = (hhmm) => { const [h, m] = String(hhmm).split(':').map(Number); return h * 60 + (m || 0); };
@@ -54,6 +55,8 @@
     if (s.windDown < LIMITS.minWindDown) { s.windDown = LIMITS.minWindDown; notes.push('Wind-down before bed is at least 30 minutes.'); }
     for (const k of ['goalWeekday', 'goalWeekend']) if (s[k] > LIMITS.maxGoal) { s[k] = LIMITS.maxGoal; notes.push('Daily study is capped at 6 hours. Rest is part of the plan.'); }
     for (const k of ['breakfastLen', 'lunchLen', 'dinnerLen']) if (s[k] < LIMITS.minMeal) { s[k] = LIMITS.minMeal; notes.push('Meals get at least 20 minutes.'); }
+    for (const k of ['satStudy', 'sunStudy']) if (!/^\d\d:\d\d$/.test(String(s[k]))) s[k] = DEFAULTS()[k];
+    s.sunReset = s.sunReset !== false && s.sunReset !== 'false';
     s.buffer = clamp(s.buffer, 0, 30); s.morning = clamp(s.morning, 0, 90);
     return { s, notes: [...new Set(notes)] };
   }
@@ -127,14 +130,22 @@
       for (let st = from; st < from + 180; st += 5) if (!blocks.some((b) => b.kind !== 'wake' && overlaps(b, { start: st, end: st + len }))) return st;
       return from;
     };
+    // Weekends and holidays: study happens in one set window (Saturday morning, Sunday
+    // afternoon by default), so the rest of the day is protected time to relax.
+    const relaxDay = weekend || (off && (off.kind === 'holiday' || off.kind === 'vacation'));
+    const windowAt = weekend || (off && off.kind === 'holiday') ? mins(dow === 0 ? s.sunStudy : s.satStudy) : 0;
+    // On those days the goal is split into even sessions (2 hours of 50-minute sessions
+    // becomes 3 x 40) so the window ends cleanly instead of with a short leftover.
+    const sessLen = relaxDay && goal > 0 ? Math.min(s.session, Math.ceil(goal / Math.ceil(goal / s.session) / 5) * 5) : s.session;
     for (const [g0, g1, gb] of gaps) {
-      let t = Math.max(g0, resumeAt);
+      let t = Math.max(g0, resumeAt, windowAt);
+      if (g1 - t < LIMITS.minSession) continue;
       const endsAtClass = gb && (gb.kind === 'class' || gb.kind === 'event') && gb.start === g1;
       while (goal - studied >= 15) {
         const room = g1 - t;
         const longNext = inRow + 1 >= s.perLong;
         const brk = longNext ? s.longBrk : s.brk;
-        let len = Math.min(s.session, goal - studied, room - brk);
+        let len = Math.min(sessLen, goal - studied, room - brk);
         let after = null;
         if (endsAtClass && room - (Math.max(len, 0) + brk) < LIMITS.minSession) {
           const full = Math.min(s.session, goal - studied, room);
@@ -155,12 +166,23 @@
       if (t > g0) inRow = 0; // a class or meal in between counts as rest
     }
 
-    // name the leftover time so it's visibly yours
+    // Sunday evening: a short reset to look at the week ahead (not study, no break needed)
+    if (dow === 0 && s.sunReset && !(off && off.kind === 'vacation')) {
+      const dinner = blocks.find((b) => b.id === 'meal-dinner');
+      let at = null;
+      for (let st = dinner ? dinner.end : 19 * 60; st + 20 <= quiet && at == null; st += 5) if (!blocks.some((b) => overlaps(b, { start: st, end: st + 20 }))) at = st;
+      if (at != null) push({ id: 'reset-sun', kind: 'reset', start: at, end: at + 20, title: 'Sunday reset', sub: 'Look over next week, pack your bag, pick tomorrow\u2019s outfit' });
+    }
+
+    // name the leftover time so it's visibly yours; on weekends it's protected relaxation
+    const RELAX = ['A slow coffee, a walk, a show you love', 'See friends, call home, go outside', 'Nap, read for fun, do nothing at all', 'Get outside: a walk, the gym, the sun', 'Something creative, a playlist, a long shower'];
     const all = blocks.slice().sort((a, b) => a.start - b.start);
-    let c2 = wake;
+    let c2 = wake, ri = dow;
     const free = [];
     for (const b of all) {
-      if (b.start - c2 >= 30 && c2 < quiet) free.push({ kind: 'free', start: c2, end: Math.min(b.start, quiet), title: 'Free time', sub: 'Yours. Friends, a walk, a nap, nothing at all', locked: true });
+      if (b.start - c2 >= 30 && c2 < quiet) free.push(relaxDay
+        ? { kind: 'free', relax: true, start: c2, end: Math.min(b.start, quiet), title: 'Relax & recharge', sub: RELAX[ri++ % RELAX.length] + '. No studying, this time is protected', locked: true }
+        : { kind: 'free', start: c2, end: Math.min(b.start, quiet), title: 'Free time', sub: 'Yours. Friends, a walk, a nap, nothing at all', locked: true });
       c2 = Math.max(c2, b.end);
     }
     free.forEach(push);
@@ -172,7 +194,7 @@
       settings: s,
       dayOff: off,
       stats: {
-        goal, study: sum(['study']), rest: sum(['break', 'longbreak']), free: sum(['free']),
+        goal, study: sum(['study']), rest: sum(['break', 'longbreak']), free: sum(['free']), relax: relaxDay,
         sleep: (wake + 1440 - (bed % 1440)) % 1440, breaks: blocks.filter((b) => b.kind === 'break' || b.kind === 'longbreak').length,
         short: goal - sum(['study']) >= 15 ? goal - sum(['study']) : 0,
       },

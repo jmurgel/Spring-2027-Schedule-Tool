@@ -495,3 +495,10 @@ input[type=color] { width: 52px; height: 40px; border: 2px solid var(--line); bo
   .soundtrack { grid-template-columns: repeat(2, 1fr); }
   .song-cover { width: 84px; height: 84px; }
 }
+
+/* weekend guide on the timetable */
+.block.ghost { background: transparent; border: 2px dashed color-mix(in srgb, var(--c) 55%, transparent); border-left-width: 5px; border-left-style: solid; opacity: .9; }
+.block.ghost.g-relax { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 10%, var(--surface)) 0 10px, var(--surface) 10px 20px); }
+.block.ghost.g-study { background: color-mix(in srgb, var(--c) 10%, var(--surface)); }
+.check-line { display: flex; gap: 8px; align-items: center; font-size: .9rem; margin: 4px 0 8px; }
+.check-line input { width: auto; }

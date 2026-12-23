@@ -19,6 +19,10 @@
   60 minutes, breaks at least 10 minutes and at least a fifth of the session, a long break after at
   most 4 sessions, at least 7 hours of sleep with a 30+ minute wind-down, three meals a day, and at
   most 6 hours of planned study a day. Wake-up is 7:00 on weekdays and 7:30 on weekends by default.
+  Weekends (and holidays) keep study in one window, Saturday from 9:30 and Sunday from 13:30 by
+  default, split into even sessions with the same breaks; the rest of the day is protected
+  "Relax & recharge" time, plus an optional 20-minute Sunday reset after dinner. "My schedule" shows
+  all seven days, with the weekend plan drawn as dashed guide blocks.
 - Sync between devices uses a Cloudflare Worker (`tools/cloudflare-worker.js`) with a Workers KV
   namespace bound as `PLANNER` and the passphrase in a `SYNC_KEY` secret. The Worker's address goes in
   `js/sync-config.js`; the passphrase never goes in the repo (it's typed on each device and kept in
