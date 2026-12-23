@@ -24,7 +24,7 @@
     wake: '07:00', wakeWeekend: '07:30', bed: '23:00', windDown: 60, morning: 30,
     breakfast: '08:00', breakfastLen: 30, lunch: '12:30', lunchLen: 45, dinner: '18:30', dinnerLen: 45,
     session: 50, brk: 10, longBrk: 30, perLong: 3,
-    goalWeekday: 180, goalWeekend: 120, buffer: 10,
+    goalWeekday: 180, goalWeekend: 120, goalVacation: 60, buffer: 10,
     satStudy: '09:30', sunStudy: '13:30', sunReset: true,
     laundry: '14:00', laundryLen: 90, mealPrep: '16:30', mealPrepLen: 90,
   });
@@ -38,6 +38,7 @@
     const s = Object.assign(DEFAULTS(), input || {});
     const notes = [];
     for (const k of ['windDown', 'morning', 'breakfastLen', 'lunchLen', 'dinnerLen', 'session', 'brk', 'longBrk', 'perLong', 'goalWeekday', 'goalWeekend', 'buffer']) s[k] = Number(s[k]) || DEFAULTS()[k];
+    s.goalVacation = s.goalVacation === 0 || s.goalVacation === '0' ? 0 : Number(s.goalVacation) || DEFAULTS().goalVacation;
     // wake is for Monday to Friday, wakeWeekend for Saturday and Sunday; both need 7 hours of sleep
     for (const w of [s.wake, s.wakeWeekend]) {
       const sleep = (mins(w) - mins(s.bed) + 1440) % 1440;
@@ -54,7 +55,7 @@
     if (s.perLong > LIMITS.maxPerLong) { s.perLong = LIMITS.maxPerLong; notes.push('You get a long break after 4 sessions at the most.'); }
     if (s.perLong < 1) s.perLong = 1;
     if (s.windDown < LIMITS.minWindDown) { s.windDown = LIMITS.minWindDown; notes.push('Wind-down before bed is at least 30 minutes.'); }
-    for (const k of ['goalWeekday', 'goalWeekend']) if (s[k] > LIMITS.maxGoal) { s[k] = LIMITS.maxGoal; notes.push('Daily study is capped at 6 hours. Rest is part of the plan.'); }
+    for (const k of ['goalWeekday', 'goalWeekend', 'goalVacation']) if (s[k] > LIMITS.maxGoal) { s[k] = LIMITS.maxGoal; notes.push('Daily study is capped at 6 hours. Rest is part of the plan.'); }
     for (const k of ['breakfastLen', 'lunchLen', 'dinnerLen']) if (s[k] < LIMITS.minMeal) { s[k] = LIMITS.minMeal; notes.push('Meals get at least 20 minutes.'); }
     s.laundryLen = clamp(Number(s.laundryLen) || 90, 30, 180);
     s.mealPrepLen = clamp(Number(s.mealPrepLen) || 90, 30, 180);
@@ -73,7 +74,7 @@
    *  o.focus       tasks to study, most urgent first: [{ id, title, area, color }]
    *  o.skip        { blockId: true } blocks turned off for this day (meals and breaks can't be)
    *  o.dayOff      optional { name, kind }: a day with no regular classes. kind is
-   *                'holiday' (weekend study goal), 'vacation' (no planned study),
+   *                'holiday' (weekend study goal), 'vacation' (spring break study goal, 1 hour),
    *                'reading' or 'finals' (weekday study goal, since study is the point)
    * Returns { blocks, stats, settings }
    */
@@ -130,7 +131,7 @@
     push({ kind: 'sleep', start: bed, end: bed + 30, title: 'Lights out', sub: `${((wake + 1440 - bed % 1440) % 1440 / 60).toFixed(1).replace('.0', '')} hours until you wake up`, locked: true });
 
     // study fills the free gaps, always as session + break pairs
-    const goal = off && off.kind === 'vacation' ? 0 : off && off.kind === 'holiday' ? s.goalWeekend : weekend ? s.goalWeekend : s.goalWeekday;
+    const goal = off && off.kind === 'vacation' ? s.goalVacation : off && off.kind === 'holiday' ? s.goalWeekend : weekend ? s.goalWeekend : s.goalWeekday;
     let studied = 0, inRow = 0, k = 0;
     const sorted = fixed();
     const gaps = [];
@@ -152,7 +153,7 @@
     // Weekends and holidays: study happens in one set window (Saturday morning, Sunday
     // afternoon by default), so the rest of the day is protected time to relax.
     const relaxDay = weekend || (off && (off.kind === 'holiday' || off.kind === 'vacation'));
-    const windowAt = weekend || (off && off.kind === 'holiday') ? mins(dow === 0 ? s.sunStudy : s.satStudy) : 0;
+    const windowAt = weekend || (off && (off.kind === 'holiday' || off.kind === 'vacation')) ? mins(dow === 0 ? s.sunStudy : s.satStudy) : 0;
     // On those days the goal is split into even sessions (2 hours of 50-minute sessions
     // becomes 3 x 40) so the window ends cleanly instead of with a short leftover.
     const sessLen = relaxDay && goal > 0 ? Math.min(s.session, Math.ceil(goal / Math.ceil(goal / s.session) / 5) * 5) : s.session;

@@ -537,7 +537,7 @@
     const stat = (v, label, c) => `<div class="stat" style="--c:${c}"><b>${v}</b><span>${label}</span></div>`;
     $('planStats').innerHTML = stat(`${taken}<small> / ${breaks.length}</small>`, 'breaks taken', '#7fa58c') + stat(`${hrs(studied)}<small> / ${hrs(st.study)}</small>`, 'studied', '#b4546f') +
       stat(`${ate}<small> / ${meals.length}</small>`, 'meals', '#e0896a') + stat(hrs(st.sleep), 'of sleep planned', '#5a4a7a');
-    const OFF_NOTE = { holiday: 'No classes today. Study is kept to your weekend goal.', vacation: 'Spring vacation: no classes and no planned study. Rest, travel, see people.', reading: 'No regular classes. Study days, with breaks built in.', finals: 'Regular classes don\u2019t meet this week. Check your exam times and add them in My schedule or as tasks.' };
+    const OFF_NOTE = { holiday: 'No classes today. Study is kept to your weekend goal.', vacation: 'Spring vacation: no classes and just a little study to stay warm, in one window with breaks. The rest is yours: rest, travel, see people.', reading: 'No regular classes. Study days, with breaks built in.', finals: 'Regular classes don\u2019t meet this week. Check your exam times and add them in My schedule or as tasks.' };
     $('planOff').hidden = !plan.dayOff;
     $('planOff').innerHTML = plan.dayOff ? `<b>${esc(plan.dayOff.name)}</b> · ${OFF_NOTE[plan.dayOff.kind] || ''}` : '';
     $('planNote').innerHTML = st.short > 0 ? `Your day only had room for ${hrs(st.study)} of your ${hrs(st.goal)} study goal. That's okay: the plan won't take time from sleep, meals or breaks.` : '';
@@ -562,7 +562,7 @@
     fillPlanForm(false);
   }
 
-  const SETTING_FIELDS = ['wake', 'wakeWeekend', 'bed', 'windDown', 'breakfast', 'breakfastLen', 'lunch', 'lunchLen', 'dinner', 'dinnerLen', 'session', 'brk', 'longBrk', 'perLong', 'goalWeekday', 'goalWeekend', 'satStudy', 'sunStudy', 'sunReset', 'laundry', 'laundryLen', 'mealPrep', 'mealPrepLen'];
+  const SETTING_FIELDS = ['wake', 'wakeWeekend', 'bed', 'windDown', 'breakfast', 'breakfastLen', 'lunch', 'lunchLen', 'dinner', 'dinnerLen', 'session', 'brk', 'longBrk', 'perLong', 'goalWeekday', 'goalWeekend', 'goalVacation', 'satStudy', 'sunStudy', 'sunReset', 'laundry', 'laundryLen', 'mealPrep', 'mealPrepLen'];
   function fillPlanForm(force) {
     const form = $('planForm');
     if (!force && form.contains(document.activeElement)) return;
