@@ -23,6 +23,9 @@
   default, split into even sessions with the same breaks; the rest of the day is protected
   "Relax & recharge" time, plus an optional 20-minute Sunday reset after dinner. "My schedule" shows
   all seven days, with the weekend plan drawn as dashed guide blocks.
+  Monday has a required "Laundry day" block (2:00 pm, 90 minutes by default, editable in My routine)
+  that can't be skipped or removed: it slides to the nearest free time if something is in the way,
+  and is left out only during spring vacation.
 - Sync between devices uses a Cloudflare Worker (`tools/cloudflare-worker.js`) with a Workers KV
   namespace bound as `PLANNER` and the passphrase in a `SYNC_KEY` secret. The Worker's address goes in
   `js/sync-config.js`; the passphrase never goes in the repo (it's typed on each device and kept in

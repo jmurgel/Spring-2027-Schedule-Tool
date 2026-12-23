@@ -447,8 +447,8 @@
 
   // Saturday and Sunday on the timetable: the day planner's study window and relax time, as a guide
   function weekendGhosts(day, first, last) {
-    if (day !== 0 && day !== 6) return [];
-    const d = new Date(2027, 0, day === 6 ? 23 : 24); // a regular Spring weekend
+    if (day !== 0 && day !== 6 && day !== 1) return [];
+    const d = new Date(2027, 0, day === 6 ? 23 : day === 0 ? 24 : 25); // a regular Spring week
     const plan = P.build({ date: d, settings: saved.planner.settings, commitments: saved.commitments, focus: [], skip: {}, dayOff: null });
     const out = [];
     for (const b of plan.blocks) {
@@ -456,6 +456,8 @@
       if (b.kind === 'study' || b.kind === 'break' || b.kind === 'longbreak') g = { cls: 'g-study', title: 'Study time + breaks', color: '#b4546f' };
       else if (b.kind === 'free' && b.end - b.start >= 45) g = { cls: 'g-relax', title: 'Relax & recharge', color: '#9a7ac0' };
       else if (b.kind === 'reset') g = { cls: 'g-reset', title: 'Sunday reset', color: '#d9a65a' };
+      else if (b.kind === 'chore') g = { cls: 'g-chore', title: '🧺 Laundry day', color: '#6fa8a6' };
+      if (day === 1 && b.kind !== 'chore') continue;
       if (!g) continue;
       const prev = out[out.length - 1];
       if (prev && prev.cls === g.cls && b.start - prev.end <= 0) { prev.end = b.end; continue; }
@@ -491,9 +493,9 @@
 
   // ---------- day planner ----------
   const P = window.Planner;
-  const BLOCK_ICON = { wake: '☀', meal: '🍽', class: '🎓', event: '📌', study: '📚', break: '☕', longbreak: '🌿', free: '🎈', reset: '🗓', winddown: '🌙', sleep: '😴' };
-  const BLOCK_LABEL = { wake: 'Morning', meal: 'Meal', class: 'Class', event: 'Commitment', study: 'Study session', break: 'Break', longbreak: 'Long break', free: 'Free time', reset: 'Plan ahead', winddown: 'Wind down', sleep: 'Sleep' };
-  const BLOCK_COLOR = { wake: '#d9a65a', meal: '#e0896a', study: '#b4546f', break: '#7fa58c', longbreak: '#7fa58c', free: '#9a7ac0', reset: '#d9a65a', winddown: '#8a7ab8', sleep: '#5a4a7a', class: '#b4546f', event: '#8f86c9' };
+  const BLOCK_ICON = { wake: '☀', meal: '🍽', class: '🎓', event: '📌', study: '📚', break: '☕', longbreak: '🌿', free: '🎈', reset: '🗓', chore: '🧺', winddown: '🌙', sleep: '😴' };
+  const BLOCK_LABEL = { wake: 'Morning', meal: 'Meal', class: 'Class', event: 'Commitment', study: 'Study session', break: 'Break', longbreak: 'Long break', free: 'Free time', reset: 'Plan ahead', chore: 'Chore', winddown: 'Wind down', sleep: 'Sleep' };
+  const BLOCK_COLOR = { wake: '#d9a65a', meal: '#e0896a', study: '#b4546f', break: '#7fa58c', longbreak: '#7fa58c', free: '#9a7ac0', reset: '#d9a65a', chore: '#6fa8a6', winddown: '#8a7ab8', sleep: '#5a4a7a', class: '#b4546f', event: '#8f86c9' };
   const blockColor = (b) => (b.kind === 'class' || b.kind === 'event' ? b.color : null) || BLOCK_COLOR[b.kind] || '#b4546f';
   const isBreak = (b) => b.kind === 'break' || b.kind === 'longbreak';
   const dayRec = (key) => { const r = saved.planner.days[key] || {}; return { done: r.done || {}, skip: r.skip || {}, updated: r.updated || 0 }; };
@@ -550,7 +552,7 @@
       return `<li class="pb k-${b.kind} ${state} ${done ? 'is-done' : ''}" style="--c:${blockColor(b)}">` +
         `<span class="pb-time">${fmtMins(b.start)}<small>${fmtMins(b.end)}</small></span>` +
         (checkable ? `<label class="tick"><input type="checkbox" data-block="${key}|${b.id}" ${done ? 'checked' : ''} aria-label="Done: ${esc(b.title)}"><span aria-hidden="true">✓</span></label>` : `<span class="pb-icon" aria-hidden="true">${b.relax ? "🌸" : BLOCK_ICON[b.kind]}</span>`) +
-        `<div class="pb-body"><span class="pb-kind">${checkable ? BLOCK_ICON[b.kind] + ' ' : ''}${b.relax ? "Relax" : BLOCK_LABEL[b.kind]} · ${b.end - b.start} min${isBreak(b) ? ' · <b>required</b>' : ''}</span><b class="pb-title">${esc(b.title)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}` +
+        `<div class="pb-body"><span class="pb-kind">${checkable ? BLOCK_ICON[b.kind] + ' ' : ''}${b.relax ? "Relax" : BLOCK_LABEL[b.kind]} · ${b.end - b.start} min${isBreak(b) || b.required ? ' · <b>required</b>' : ''}</span><b class="pb-title">${esc(b.title)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}` +
         (waiting ? '<small class="pb-lock">🔒 Take the break before this first</small>' : '') + (b.breakAfter ? `<small class="pb-after">☕ Break after ${esc(b.breakAfter)}</small>` : '') + '</div>' +
         (b.kind === 'study' && !done ? `<div class="pb-actions">${isToday ? `<button type="button" class="btn small" data-focus="${key}|${b.id}" ${waiting || saved.planner.timer ? 'disabled' : ''}>${timerOn ? 'Running' : 'Start'}</button>` : ''}<button type="button" class="btn ghost small" data-skip="${key}|${b.id}" title="Not today">Skip</button></div>` : '') +
         `</li>`;
@@ -560,7 +562,7 @@
     fillPlanForm(false);
   }
 
-  const SETTING_FIELDS = ['wake', 'wakeWeekend', 'bed', 'windDown', 'breakfast', 'breakfastLen', 'lunch', 'lunchLen', 'dinner', 'dinnerLen', 'session', 'brk', 'longBrk', 'perLong', 'goalWeekday', 'goalWeekend', 'satStudy', 'sunStudy', 'sunReset'];
+  const SETTING_FIELDS = ['wake', 'wakeWeekend', 'bed', 'windDown', 'breakfast', 'breakfastLen', 'lunch', 'lunchLen', 'dinner', 'dinnerLen', 'session', 'brk', 'longBrk', 'perLong', 'goalWeekday', 'goalWeekend', 'satStudy', 'sunStudy', 'sunReset', 'laundry', 'laundryLen'];
   function fillPlanForm(force) {
     const form = $('planForm');
     if (!force && form.contains(document.activeElement)) return;
