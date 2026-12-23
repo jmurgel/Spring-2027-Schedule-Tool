@@ -26,7 +26,7 @@
     session: 50, brk: 10, longBrk: 30, perLong: 3,
     goalWeekday: 180, goalWeekend: 120, buffer: 10,
     satStudy: '09:30', sunStudy: '13:30', sunReset: true,
-    laundry: '14:00', laundryLen: 90,
+    laundry: '14:00', laundryLen: 90, mealPrep: '16:30', mealPrepLen: 90,
   });
 
   const mins = (hhmm) => { const [h, m] = String(hhmm).split(':').map(Number); return h * 60 + (m || 0); };
@@ -57,7 +57,8 @@
     for (const k of ['goalWeekday', 'goalWeekend']) if (s[k] > LIMITS.maxGoal) { s[k] = LIMITS.maxGoal; notes.push('Daily study is capped at 6 hours. Rest is part of the plan.'); }
     for (const k of ['breakfastLen', 'lunchLen', 'dinnerLen']) if (s[k] < LIMITS.minMeal) { s[k] = LIMITS.minMeal; notes.push('Meals get at least 20 minutes.'); }
     s.laundryLen = clamp(Number(s.laundryLen) || 90, 30, 180);
-    for (const k of ['satStudy', 'sunStudy', 'laundry']) if (!/^\d\d:\d\d$/.test(String(s[k]))) s[k] = DEFAULTS()[k];
+    s.mealPrepLen = clamp(Number(s.mealPrepLen) || 90, 30, 180);
+    for (const k of ['satStudy', 'sunStudy', 'laundry', 'mealPrep']) if (!/^\d\d:\d\d$/.test(String(s[k]))) s[k] = DEFAULTS()[k];
     s.sunReset = s.sunReset !== false && s.sunReset !== 'false';
     s.buffer = clamp(s.buffer, 0, 30); s.morning = clamp(s.morning, 0, 90);
     return { s, notes: [...new Set(notes)] };
@@ -111,13 +112,17 @@
     }
     // Monday laundry day: required, can't be skipped. It stays at its time when free,
     // otherwise slides to the nearest open spot so study and meals fit around it.
-    if (dow === 1 && !(off && off.kind === 'vacation')) {
-      const len = s.laundryLen, want = mins(s.laundry);
+    const chore = (id, wantAt, len, block) => {
+      const want = mins(wantAt);
       const ok = (st) => st >= wake + s.morning && st + len <= quiet && !blocks.some((b) => overlaps(b, { start: st, end: st + len }));
       let at = null;
       for (let d = 0; d <= 360 && at == null; d += 5) { if (ok(want + d)) at = want + d; else if (ok(want - d)) at = want - d; }
-      if (at != null) push({ id: 'laundry-mon', kind: 'chore', start: at, end: at + len, title: 'Laundry day', sub: 'Start a load, swap it to the dryer, fold and put it all away. Not optional!', locked: true, required: true });
-    }
+      if (at != null) push(Object.assign({ id, kind: 'chore', start: at, end: at + len, locked: true }, block));
+    };
+    const away = off && off.kind === 'vacation';
+    if (dow === 1 && !away) chore('laundry-mon', s.laundry, s.laundryLen, { title: 'Laundry day', icon: '🧺', sub: 'Start a load, swap it to the dryer, fold and put it all away. Not optional!', required: true });
+    // Sunday meal prep: required every Sunday, like laundry (left out only on spring vacation)
+    if (dow === 0 && !away) chore('mealprep-sun', s.mealPrep, s.mealPrepLen, { title: 'Meal prep', icon: '🥗', sub: 'Cook a couple of things for the week, portion out lunches, wash fruit and veg. Not optional!', required: true });
     push({ kind: 'winddown', start: quiet, end: bed, title: 'Wind down', sub: 'No studying or screens. Stretch, read, get ready for bed', locked: true });
     push({ kind: 'sleep', start: bed, end: bed + 30, title: 'Lights out', sub: `${((wake + 1440 - bed % 1440) % 1440 / 60).toFixed(1).replace('.0', '')} hours until you wake up`, locked: true });
 

@@ -411,7 +411,7 @@
     $('todayTitle').textContent = 'Today\u2019s plan';
     $('todayClasses').innerHTML = list.map((b) => {
       const state = now >= b.end ? 'past' : now >= b.start ? 'now' : '';
-      return `<li class="${state} k-${b.kind} ${rec.done[b.id] ? 'is-done' : ''}" style="--c:${blockColor(b)}"><span class="tc-time">${fmtMins(b.start)} – ${fmtMins(b.end)}</span><b>${BLOCK_ICON[b.kind] || ''} ${esc(b.title)}</b><small>${esc(BLOCK_LABEL[b.kind] || '')}${state === 'now' ? ' · now' : ''}</small></li>`;
+      return `<li class="${state} k-${b.kind} ${rec.done[b.id] ? 'is-done' : ''}" style="--c:${blockColor(b)}"><span class="tc-time">${fmtMins(b.start)} – ${fmtMins(b.end)}</span><b>${b.icon || BLOCK_ICON[b.kind] || ''} ${esc(b.title)}</b><small>${esc(BLOCK_LABEL[b.kind] || '')}${state === 'now' ? ' · now' : ''}</small></li>`;
     }).join('') || '<li class="empty">Nothing left today. Rest up.</li>';
   }
 
@@ -456,7 +456,7 @@
       if (b.kind === 'study' || b.kind === 'break' || b.kind === 'longbreak') g = { cls: 'g-study', title: 'Study time + breaks', color: '#b4546f' };
       else if (b.kind === 'free' && b.end - b.start >= 45) g = { cls: 'g-relax', title: 'Relax & recharge', color: '#9a7ac0' };
       else if (b.kind === 'reset') g = { cls: 'g-reset', title: 'Sunday reset', color: '#d9a65a' };
-      else if (b.kind === 'chore') g = { cls: 'g-chore', title: '🧺 Laundry day', color: '#6fa8a6' };
+      else if (b.kind === 'chore') g = { cls: 'g-chore', title: `${b.icon || ''} ${b.title}`.trim(), color: '#6fa8a6' };
       if (day === 1 && b.kind !== 'chore') continue;
       if (!g) continue;
       const prev = out[out.length - 1];
@@ -552,7 +552,7 @@
       return `<li class="pb k-${b.kind} ${state} ${done ? 'is-done' : ''}" style="--c:${blockColor(b)}">` +
         `<span class="pb-time">${fmtMins(b.start)}<small>${fmtMins(b.end)}</small></span>` +
         (checkable ? `<label class="tick"><input type="checkbox" data-block="${key}|${b.id}" ${done ? 'checked' : ''} aria-label="Done: ${esc(b.title)}"><span aria-hidden="true">✓</span></label>` : `<span class="pb-icon" aria-hidden="true">${b.relax ? "🌸" : BLOCK_ICON[b.kind]}</span>`) +
-        `<div class="pb-body"><span class="pb-kind">${checkable ? BLOCK_ICON[b.kind] + ' ' : ''}${b.relax ? "Relax" : BLOCK_LABEL[b.kind]} · ${b.end - b.start} min${isBreak(b) || b.required ? ' · <b>required</b>' : ''}</span><b class="pb-title">${esc(b.title)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}` +
+        `<div class="pb-body"><span class="pb-kind">${checkable ? (b.icon || BLOCK_ICON[b.kind]) + ' ' : ''}${b.relax ? "Relax" : BLOCK_LABEL[b.kind]} · ${b.end - b.start} min${isBreak(b) || b.required ? ' · <b>required</b>' : ''}</span><b class="pb-title">${esc(b.title)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}` +
         (waiting ? '<small class="pb-lock">🔒 Take the break before this first</small>' : '') + (b.breakAfter ? `<small class="pb-after">☕ Break after ${esc(b.breakAfter)}</small>` : '') + '</div>' +
         (b.kind === 'study' && !done ? `<div class="pb-actions">${isToday ? `<button type="button" class="btn small" data-focus="${key}|${b.id}" ${waiting || saved.planner.timer ? 'disabled' : ''}>${timerOn ? 'Running' : 'Start'}</button>` : ''}<button type="button" class="btn ghost small" data-skip="${key}|${b.id}" title="Not today">Skip</button></div>` : '') +
         `</li>`;
@@ -562,7 +562,7 @@
     fillPlanForm(false);
   }
 
-  const SETTING_FIELDS = ['wake', 'wakeWeekend', 'bed', 'windDown', 'breakfast', 'breakfastLen', 'lunch', 'lunchLen', 'dinner', 'dinnerLen', 'session', 'brk', 'longBrk', 'perLong', 'goalWeekday', 'goalWeekend', 'satStudy', 'sunStudy', 'sunReset', 'laundry', 'laundryLen'];
+  const SETTING_FIELDS = ['wake', 'wakeWeekend', 'bed', 'windDown', 'breakfast', 'breakfastLen', 'lunch', 'lunchLen', 'dinner', 'dinnerLen', 'session', 'brk', 'longBrk', 'perLong', 'goalWeekday', 'goalWeekend', 'satStudy', 'sunStudy', 'sunReset', 'laundry', 'laundryLen', 'mealPrep', 'mealPrepLen'];
   function fillPlanForm(force) {
     const form = $('planForm');
     if (!force && form.contains(document.activeElement)) return;

@@ -26,6 +26,7 @@
   Monday has a required "Laundry day" block (2:00 pm, 90 minutes by default, editable in My routine)
   that can't be skipped or removed: it slides to the nearest free time if something is in the way,
   and is left out only during spring vacation.
+  Sunday has a required "Meal prep" block the same way (4:30 pm, 90 minutes by default).
 - Sync between devices uses a Cloudflare Worker (`tools/cloudflare-worker.js`) with a Workers KV
   namespace bound as `PLANNER` and the passphrase in a `SYNC_KEY` secret. The Worker's address goes in
   `js/sync-config.js`; the passphrase never goes in the repo (it's typed on each device and kept in
